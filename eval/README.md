@@ -9,6 +9,10 @@ python -m eval.run_eval --skip-answers  # retrieval only: free, about 10 seconds
 python -m eval.run_eval --store pg      # use the live pgvector DB instead of an in-memory index
 python -m eval.run_eval --limit 20      # quick run on the first 20 questions
 python -m eval.run_eval --label my-change   # saves eval/results/my-change.{json,md}
+python -m eval.run_eval --grader llm --rewriter llm   # corrective RAG with the LLM grader
+python -m eval.run_eval --pipelines baseline,crag     # answer metrics for both pipelines (default)
+python -m eval.run_eval --web none      # corrective RAG answers without web search
+python -m eval.run_eval --skip-crag     # Phase 1 metrics only
 ```
 
 By default the two bundled PDFs are chunked with the same code as `ingest.py` and embedded
@@ -84,6 +88,33 @@ and a breakdown by question type.
 
 If the judge's reply cannot be parsed the metric is recorded as missing and left out of
 the average, instead of being counted as 0.
+
+### Corrective RAG (`rag/crag.py`)
+
+The CRAG graph is run up to the point of generation for all 135 questions (no answer LLM and
+no web calls, so this part is free with the heuristic grader).
+
+| metric | meaning |
+|---|---|
+| CRAG retrieval row | hit rate, recall, MRR, precision on the notes passages that survive grading. An abstention counts as a miss, so this can only beat the baseline through the rewrite. |
+| notes only / notes + web / fell back | where each question is routed, split into answerable and unanswerable |
+| unanswerable: fell back | share of the 10 unanswerable questions graded *incorrect* (web search or abstain) |
+| unanswerable: flagged as weak | graded *ambiguous* or *incorrect*: web search would be consulted |
+| answerable: false fallback | answerable questions sent to web/abstain although the notes answer them |
+| recall / specificity of the detector | treats "the first retrieval missed the evidence" as the positive class |
+| rewrite rescued | answerable questions whose evidence was only found after the rewrite |
+| evidence lost by passage filtering | the grader dropped the passage that held the answer |
+
+With an OpenAI key the answer table gets a column per pipeline, plus
+`abstained or used web when unanswerable`, `answerable answered with web`,
+`web answers cited with links` and `web answers labelled as web`.
+
+**About the heuristic grader's thresholds.** `upper` 0.50, `lower` 0.35 and `keep` 0.25
+were picked by looking at the score distributions on this test set (answerable questions'
+best passage is above 0.45 for 95% of them; 4 of the 10 unanswerable ones score below
+0.2). There is no held-out split, so its numbers are optimistic. A fairer comparison is
+the LLM grader, which uses fixed thresholds on 0/1/2 ratings. When you add your own
+questions, re-check the thresholds with `GRADER_*_HEURISTIC` in `.env`.
 
 ## What changed from the old `evaluate.py`
 

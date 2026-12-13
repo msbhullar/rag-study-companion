@@ -16,6 +16,10 @@ pypdf==7.3.1
 numpy==2.5.5
 python-dotenv==1.2.4
 
+# Corrective RAG (Phase 2)
+langgraph==1.3.3
+tavily-python==0.8.5              # optional web search; only used when TAVILY_API_KEY is set
+
 # API
 fastapi==0.168.0
 uvicorn==0.56.0
