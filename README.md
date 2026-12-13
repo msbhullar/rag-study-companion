@@ -11,6 +11,9 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 - **Advanced retrieval** — Sentence-window and auto-merging retrieval strategies with a query router that picks the right one per question
 - **Conversational memory** — The web app and CLI remember the last 3 exchanges; follow-up questions ("what are examples of it?") are rewritten into standalone questions before retrieval
 - **Citations** — Answers cite their sources as [1], [2] and the UI lists the file and page for each citation
+- **Corrective RAG** — A LangGraph graph grades every retrieved passage, drops weak ones, rewrites the query and retries when the notes don't cover the question, then falls back to web search or says it doesn't know instead of guessing
+- **Optional web search** — Swappable provider (Tavily by default, set with `.env`). Web answers cite clickable links as [W1], [W2] and are labelled as not coming from your notes. Without a key the app simply abstains
+- **Human approval hook** — With `WEB_APPROVAL=interrupt` the graph pauses (LangGraph `interrupt()`) and the student chooses whether to trust the web sources before they are used
 - **Pipeline orchestration** — Dagster-powered ingestion pipeline with a visual UI and run history
 - **Evaluation harness** — 135-question labelled test set, retrieval metrics (hit rate, recall@k, MRR, precision) and LLM-as-judge answer metrics (faithfulness, relevance, correctness, abstention) in one command
 - **Streaming chat UI** — Next.js frontend that renders the answer token by token as the backend streams it
@@ -25,6 +28,8 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 | Embeddings | sentence-transformers/all-MiniLM-L6-v2 (HuggingFace) |
 | Vector Store | pgvector (PostgreSQL) via `langchain-postgres` |
 | RAG Framework | LangChain |
+| Agent graph | LangGraph (corrective RAG, human-in-the-loop interrupts) |
+| Web search (optional) | Tavily, behind a small provider interface |
 | Pipeline Orchestration | Dagster |
 | Backend API | FastAPI + Uvicorn |
 | Frontend | Next.js 16 + React 19 + Tailwind CSS 4 |
@@ -42,14 +47,18 @@ rag-study-companion/
 │   ├── chunking.py            # PDF loading and chunking with source/page/chunk_index metadata
 │   ├── store.py               # pgvector store + in-memory store (same interface)
 │   ├── retrieval.py           # Basic, sentence-window, auto-merging retrieval + query router
-│   └── generation.py          # Question condensing, cited prompts, answer + streaming
+│   ├── generation.py          # Question condensing, cited prompts, answer + streaming (baseline or crag)
+│   ├── crag.py                # Corrective RAG LangGraph graph + runner (stream, interrupt, resume)
+│   ├── grader.py              # Retrieval grader: LLM or heuristic, correct / ambiguous / incorrect
+│   ├── rewrite.py             # Query rewriting for the retry and the web search
+│   └── web_search.py          # Optional web search providers (Tavily) behind one interface
 ├── ingest.py                  # Ingest PDFs into pgvector (re-ingesting a file replaces it)
 ├── retriever.py               # Basic retrieval demo
 ├── advanced_retriever.py      # Sentence-window / auto-merging demo
 ├── chain.py                   # Minimal LCEL chain (basic retrieval -> prompt -> LLM)
 ├── memory_chain.py            # CLI chat with memory and citations
 ├── main.py                    # CLI entry point (runs memory_chain)
-├── api.py                     # FastAPI backend: streaming /ask, /ask/sync, /upload, /health
+├── api.py                     # FastAPI backend: streaming /ask, /ask/resume, /ask/sync, /upload, /health
 ├── pipeline.py                # Dagster pipeline with 3 assets
 ├── evaluate.py                # Shortcut for `python -m eval.run_eval`
 ├── eval/
@@ -59,7 +68,7 @@ rag-study-companion/
 │   ├── judge.py               # LLM-as-judge answer metrics
 │   ├── validate_testset.py    # Checks every evidence quote against the PDFs
 │   ├── generate_testset.py    # Drafts new questions from your own PDFs for review
-│   └── results/               # Saved runs (baseline.md is the reference point)
+│   └── results/               # Saved runs (baseline.md = Phase 1, crag-heuristic.md = corrective RAG)
 ├── tests/                     # pytest unit tests (no database or API key needed)
 ├── frontend/                  # Next.js chat UI (app/page.tsx)
 ├── .env.example               # Copy to .env
@@ -101,6 +110,25 @@ Retriever                     Retriever
      Next.js chat (streamed answer + cited sources)
 ```
 
+### Corrective RAG graph (`rag/crag.py`)
+
+```
+condense ─► retrieve ─► grade ──correct──────────────────────────────► compose ─► generate
+               ▲          │                                               ▲
+               │          ├─weak, retry left─► rewrite ─┐                 │
+               └──────────┼─────────────────────────────┘                 │
+                          └─weak, no retry left─► web_search ─► approve_web┘
+                                                  (optional)    (auto / interrupt / deny)
+```
+
+* **grade** scores every passage 0-1 for how well it answers the question and gives a verdict, following the CRAG paper ([Yan et al., 2024](https://arxiv.org/abs/2401.15884)): *correct* if any passage clearly answers it, *incorrect* if none is on topic, *ambiguous* in between. Passages below a cut-off are dropped before the prompt ("knowledge refinement"). The grader is the chat model when `OPENAI_API_KEY` is set, otherwise a free heuristic (cosine score + key-term coverage).
+* **rewrite** turns the question into a better search query (LLM, or key terms without a key), retrieves again and grades the merged results.
+* **web_search** runs only if the notes are still weak and a provider is configured. *Incorrect* → answer from the web only, prefixed with "Not from your notes". *Ambiguous* → the kept notes plus web results, notes cited [1], web cited [W1].
+* **approve_web** is the human-in-the-loop hook: `auto` accepts the results (or applies an `approve_fn` policy such as a domain allowlist), `interrupt` pauses the graph until the student approves (`POST /ask/resume`), `deny` never uses the web.
+* **compose** picks the route (`notes`, `mixed`, `web` or `abstain`) and emits the sources event; with no usable source the answer is "I don't have enough information in your documents to answer that."
+
+Set `RAG_PIPELINE=baseline` to get the Phase 1 behaviour back. Tutor, quiz and grading agents planned for later phases can reuse `build_crag_graph()` as a subgraph.
+
 ---
 
 ## Getting Started
@@ -135,6 +163,9 @@ Copy `.env.example` to `.env` and fill in your key:
 OPENAI_API_KEY=your_openai_api_key_here
 DATABASE_URL=postgresql://postgres:password@localhost:5432/studydb
 # Optional: OPENAI_MODEL, JUDGE_MODEL, LLM_TEMPERATURE, MEMORY_TURNS
+# Optional web search fallback: TAVILY_API_KEY=tvly-...  (free tier at tavily.com)
+# Optional: WEB_APPROVAL=interrupt to approve web sources before they are used
+# See .env.example for every corrective-RAG setting
 ```
 
 ### 4. Start the vector database
@@ -191,6 +222,7 @@ You can also chat in the terminal with `python main.py`.
 3. To add new documents, click **Upload PDF** and select a file
 4. Follow-up questions work naturally — the assistant remembers the last 3 exchanges
 5. Each answer lists the file and page of every source it cites
+6. If your notes don't cover a question, the answer is labelled **From the web, not your notes** and its web sources are clickable links (needs `TAVILY_API_KEY`; otherwise the assistant says it doesn't know)
 
 ---
 
@@ -229,7 +261,22 @@ The test set (`eval/testset.jsonl`) has 135 questions written from the two bundl
 | auto_merging    | 0.920    | 0.916  | 0.779 | 0.225     | 4.6      | 2330          |
 | auto (router)   | 0.944    | 0.944  | 0.863 | 0.441     | 2.5      | 3555          |
 
-Answer metrics (faithfulness, relevance, correctness, citation rate, abstention on unanswerable questions) are computed by an LLM judge and need an OpenAI key; the baseline for them has not been recorded yet.
+**Corrective RAG vs baseline** (`eval/results/crag-heuristic.md`, free heuristic grader, keyword rewriter, no web calls):
+
+| pipeline | hit rate | recall | MRR | precision | passages | context chars |
+|---|---|---|---|---|---|---|
+| baseline (auto) | 0.944 | 0.944 | 0.863 | 0.441 | 2.5 | 3555 |
+| corrective RAG | 0.936 | 0.936 | 0.861 | 0.507 | 2.3 | 3337 |
+
+| routing on the test set | baseline | corrective RAG |
+|---|---|---|
+| unanswerable questions that fall back (web or abstain) before generation | 0 / 10 | 5 / 10 |
+| unanswerable questions flagged as weak (would trigger web search) | 0 / 10 | 8 / 10 |
+| answerable questions wrongly sent to fallback | 0 / 125 | 2 / 125 |
+
+Grading drops off-topic passages, so precision rises 15% with 6% less text sent to the model, at the cost of one answerable question (q001) being graded too low. The heuristic grader's three thresholds were tuned on this same test set, so these numbers are optimistic; the LLM grader (`--grader llm`) has no tuned thresholds. The near-miss unanswerable questions ("What is the Module 7 assignment about?" when the notes cover Module 6) are what a keyword heuristic cannot catch, which is why the LLM grader is the default when a key is set.
+
+Answer metrics (faithfulness, relevance, correctness, citation rate, abstention, web-citation rate) are computed by an LLM judge for both pipelines side by side and need an OpenAI key (plus `TAVILY_API_KEY` to include web answers); they have not been recorded yet.
 
 ## Tests
 
@@ -262,7 +309,6 @@ cd frontend && npm run dev
 - Add user authentication
 - Support multiple document collections per user
 - Hybrid retrieval (BM25 + vectors) and re-ranking with a cross-encoder model
-- Corrective RAG with web search fallback
 - Tutor mode, quiz generator and grader
 - Deploy to AWS/GCP with persistent volumes
 

@@ -38,3 +38,26 @@ def test_ask_reports_errors_in_stream(monkeypatch):
 def test_upload_rejects_non_pdf():
     r = TestClient(api.app).post("/upload", files={"file": ("notes.txt", b"hello", "text/plain")})
     assert r.status_code == 400
+
+
+def test_ask_resume_streams(monkeypatch):
+    seen = {}
+
+    def fake_resume(thread_id, decision):
+        seen["args"] = (thread_id, decision)
+        yield {"type": "sources", "sources": [], "route": "web"}
+        yield {"type": "done", "cited": ["W1"]}
+
+    monkeypatch.setattr(api, "resume_stream", fake_resume)
+    body = {"thread_id": "t1", "approved": ["https://a.example"]}
+    with TestClient(api.app).stream("POST", "/ask/resume", json=body) as r:
+        events = [json.loads(line) for line in r.iter_lines() if line]
+    assert seen["args"] == ("t1", ["https://a.example"])
+    assert events[-1] == {"type": "done", "cited": ["W1"]}
+
+
+def test_ask_sync_reports_interrupt(monkeypatch):
+    monkeypatch.setattr(api, "answer", lambda *a, **k: {"status": "interrupted", "thread_id": "t1",
+                                                         "interrupt": {"type": "approve_web_sources"}})
+    r = TestClient(api.app).post("/ask/sync", json={"question": "hi", "pipeline": "crag"})
+    assert r.json() == {"status": "interrupted", "thread_id": "t1", "interrupt": {"type": "approve_web_sources"}}

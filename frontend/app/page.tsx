@@ -6,17 +6,27 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 // How many earlier messages (user + assistant) to send as conversation memory.
 const HISTORY_MESSAGES = 6;
 
+// Notes passages are numbered 1, 2, ...; web results (corrective RAG fallback) are "W1", "W2", ...
 interface Source {
-  n: number;
+  n: number | string;
+  kind?: "notes" | "web";
   label: string;
   snippet: string;
+  url?: string;
+}
+
+interface WebApproval {
+  threadId: string;
+  results: { title: string; url: string }[];
 }
 
 interface Message {
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
-  cited?: number[];
+  cited?: (number | string)[];
+  route?: "notes" | "mixed" | "web" | "abstain";
+  approval?: WebApproval;
   error?: boolean;
 }
 
@@ -52,13 +62,22 @@ export default function Home() {
       { role: "user", content: question },
       { role: "assistant", content: "" },
     ]);
-    setLoading(true);
+    await streamFrom("/ask", { question, history });
+  };
 
+  // Continue a run that paused so the student can approve web sources (WEB_APPROVAL=interrupt).
+  const resolveApproval = async (approval: WebApproval, approved: boolean) => {
+    updateLast((m) => ({ ...m, approval: undefined }));
+    await streamFrom("/ask/resume", { thread_id: approval.threadId, approved });
+  };
+
+  const streamFrom = async (path: string, body: object) => {
+    setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/ask`, {
+      const response = await fetch(`${API_URL}${path}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, history }),
+        body: JSON.stringify(body),
       });
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
 
@@ -76,11 +95,16 @@ export default function Home() {
           if (!line.trim()) continue;
           const event = JSON.parse(line);
           if (event.type === "sources") {
-            updateLast((m) => ({ ...m, sources: event.sources }));
+            updateLast((m) => ({ ...m, sources: event.sources, route: event.route }));
           } else if (event.type === "token") {
             updateLast((m) => ({ ...m, content: m.content + event.content }));
           } else if (event.type === "done") {
             updateLast((m) => ({ ...m, cited: event.cited }));
+          } else if (event.type === "interrupt") {
+            updateLast((m) => ({
+              ...m,
+              approval: { threadId: event.thread_id, results: event.payload.results },
+            }));
           } else if (event.type === "error") {
             updateLast((m) => ({ ...m, content: `Error: ${event.message}`, error: true }));
           }
@@ -167,18 +191,51 @@ export default function Home() {
                   : "bg-gray-800 text-gray-100"
               }`}
             >
+              {(msg.route === "web" || msg.route === "mixed") && (
+                <div className="mb-2 inline-block rounded bg-amber-900/60 px-2 py-0.5 text-xs text-amber-200">
+                  {msg.route === "web" ? "From the web, not your notes" : "Your notes + web search"}
+                </div>
+              )}
               <div className="whitespace-pre-wrap">
-                {msg.content || (
-                  <span className="animate-pulse text-gray-400">Thinking...</span>
-                )}
+                {msg.content ||
+                  (msg.approval ? null : (
+                    <span className="animate-pulse text-gray-400">Thinking...</span>
+                  ))}
               </div>
+              {msg.approval && (
+                <div className="mt-2 space-y-2 text-xs">
+                  <p className="text-gray-300">
+                    Your notes don&apos;t cover this. Use these web sources?
+                  </p>
+                  {msg.approval.results.map((r) => (
+                    <a key={r.url} href={r.url} target="_blank" rel="noreferrer" className="block text-blue-300 underline">
+                      {r.title}
+                    </a>
+                  ))}
+                  <div className="flex gap-2">
+                    <button onClick={() => resolveApproval(msg.approval!, true)} className="rounded bg-blue-600 px-3 py-1">
+                      Use them
+                    </button>
+                    <button onClick={() => resolveApproval(msg.approval!, false)} className="rounded bg-gray-700 px-3 py-1">
+                      Don&apos;t
+                    </button>
+                  </div>
+                </div>
+              )}
               {msg.sources && msg.cited && msg.cited.length > 0 && (
                 <div className="mt-3 border-t border-gray-700 pt-2 space-y-1 text-xs text-gray-400">
                   {msg.sources
                     .filter((s) => msg.cited!.includes(s.n))
                     .map((s) => (
                       <div key={s.n} title={s.snippet}>
-                        [{s.n}] {s.label}
+                        [{s.n}]{" "}
+                        {s.kind === "web" && s.url ? (
+                          <a href={s.url} target="_blank" rel="noreferrer" className="text-amber-300 underline">
+                            {s.label}
+                          </a>
+                        ) : (
+                          s.label
+                        )}
                       </div>
                     ))}
                 </div>
