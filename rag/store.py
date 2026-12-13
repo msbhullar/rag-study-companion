@@ -1,0 +1,131 @@
+# rag/store.py
+# Two interchangeable chunk stores with the same small interface:
+#   search(query, k)   -> top-k chunks, best first, each with metadata["score"]
+#   get_by_ids(ids)    -> chunks by id (used to fetch neighbouring chunks)
+#
+# PgChunkStore is the production store (pgvector via langchain-postgres).
+# MemoryChunkStore keeps vectors in NumPy; the evaluation harness and tests use
+# it so they can run without a database.
+
+import hashlib
+import re
+
+import numpy as np
+from langchain_core.documents import Document
+
+from rag.config import COLLECTION_NAME, database_url, get_embeddings
+
+
+def _fingerprint(text: str) -> str:
+    return hashlib.sha1(re.sub(r"\s+", " ", text).strip().lower().encode()).hexdigest()
+
+
+def dedupe(docs: list[Document]) -> list[Document]:
+    """Drop chunks whose id or normalised text was already seen (keeps rank order)."""
+    seen_ids, seen_text, out = set(), set(), []
+    for doc in docs:
+        cid = doc.metadata.get("chunk_id") or doc.id
+        fp = _fingerprint(doc.page_content)
+        if (cid and cid in seen_ids) or fp in seen_text:
+            continue
+        if cid:
+            seen_ids.add(cid)
+        seen_text.add(fp)
+        out.append(doc)
+    return out
+
+
+class PgChunkStore:
+    def __init__(self, collection_name: str = COLLECTION_NAME, embeddings=None):
+        from langchain_postgres import PGVector
+
+        self.collection_name = collection_name
+        self.vectorstore = PGVector(
+            embeddings=embeddings or get_embeddings(),
+            connection=database_url(),
+            collection_name=collection_name,
+            use_jsonb=True,
+        )
+
+    def search(self, query: str, k: int = 4) -> list[Document]:
+        # Over-fetch a little so de-duplication still leaves k results.
+        results = self.vectorstore.similarity_search_with_relevance_scores(query, k=k * 2)
+        docs = []
+        for doc, score in results:
+            doc.metadata["score"] = float(score)
+            docs.append(doc)
+        return dedupe(docs)[:k]
+
+    def get_by_ids(self, ids: list[str]) -> list[Document]:
+        if not ids:
+            return []
+        return self.vectorstore.get_by_ids(ids)
+
+    def replace_source(self, source: str, chunks: list[Document]) -> int:
+        """Delete every chunk of `source`, then add `chunks`. Makes re-ingestion idempotent."""
+        from sqlalchemy import text
+
+        with self.vectorstore._make_sync_session() as session:
+            collection = self.vectorstore.get_collection(session)
+            if collection is not None:
+                session.execute(
+                    text(
+                        "DELETE FROM langchain_pg_embedding "
+                        "WHERE collection_id = :cid AND cmetadata->>'source' = :source"
+                    ),
+                    {"cid": str(collection.uuid), "source": source},
+                )
+                session.commit()
+        if chunks:
+            self.vectorstore.add_documents(chunks, ids=[c.metadata["chunk_id"] for c in chunks])
+        return len(chunks)
+
+    def list_sources(self) -> list[str]:
+        from sqlalchemy import text
+
+        with self.vectorstore._make_sync_session() as session:
+            collection = self.vectorstore.get_collection(session)
+            if collection is None:
+                return []
+            rows = session.execute(
+                text(
+                    "SELECT DISTINCT cmetadata->>'source' FROM langchain_pg_embedding "
+                    "WHERE collection_id = :cid ORDER BY 1"
+                ),
+                {"cid": str(collection.uuid)},
+            )
+            return [r[0] for r in rows if r[0]]
+
+
+class MemoryChunkStore:
+    def __init__(self, chunks: list[Document], embeddings=None):
+        self.embeddings = embeddings or get_embeddings()
+        self.chunks = list(chunks)
+        self.by_id = {c.metadata["chunk_id"]: c for c in self.chunks}
+        vectors = np.array(self.embeddings.embed_documents([c.page_content for c in self.chunks]), dtype=float)
+        self.matrix = vectors / np.clip(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12, None)
+
+    def search(self, query: str, k: int = 4) -> list[Document]:
+        q = np.array(self.embeddings.embed_query(query), dtype=float)
+        q = q / max(np.linalg.norm(q), 1e-12)
+        scores = self.matrix @ q
+        order = np.argsort(-scores)[: k * 2]
+        docs = []
+        for i in order:
+            c = self.chunks[i]
+            docs.append(Document(page_content=c.page_content, metadata={**c.metadata, "score": float(scores[i])}, id=c.id))
+        return dedupe(docs)[:k]
+
+    def get_by_ids(self, ids: list[str]) -> list[Document]:
+        return [self.by_id[i] for i in ids if i in self.by_id]
+
+
+_default_store = None
+
+
+def get_store():
+    """Process-wide pgvector store (created lazily)."""
+    global _default_store
+    if _default_store is None:
+        _default_store = PgChunkStore()
+    return _default_store

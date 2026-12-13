@@ -2,9 +2,22 @@
 
 import { useState, useRef, useEffect } from "react";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// How many earlier messages (user + assistant) to send as conversation memory.
+const HISTORY_MESSAGES = 6;
+
+interface Source {
+  n: number;
+  label: string;
+  snippet: string;
+}
+
 interface Message {
   role: "user" | "assistant";
   content: string;
+  sources?: Source[];
+  cited?: number[];
+  error?: boolean;
 }
 
 export default function Home() {
@@ -18,36 +31,67 @@ export default function Home() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Update the last (assistant) message immutably. Mutating the existing object
+  // inside a state updater is what doubled tokens before: React runs updaters
+  // twice in Strict Mode, so an in-place "+=" appended every token twice.
+  const updateLast = (fn: (m: Message) => Message) =>
+    setMessages((prev) => [...prev.slice(0, -1), fn(prev[prev.length - 1])]);
+
   const sendMessage = async () => {
     if (!input.trim() || loading) return;
 
     const question = input.trim();
+    const history = messages
+      .filter((m) => !m.error && m.content)
+      .slice(-HISTORY_MESSAGES)
+      .map(({ role, content }) => ({ role, content }));
+
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: question }]);
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", content: question },
+      { role: "assistant", content: "" },
+    ]);
     setLoading(true);
 
-    setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
-
     try {
-      const response = await fetch("http://localhost:8000/ask", {
+      const response = await fetch(`${API_URL}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question, history }),
       });
+      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
 
-      const data = await response.json();
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1].content = data.answer;
-        return updated;
-      });
+      // The backend streams newline-delimited JSON events.
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line);
+          if (event.type === "sources") {
+            updateLast((m) => ({ ...m, sources: event.sources }));
+          } else if (event.type === "token") {
+            updateLast((m) => ({ ...m, content: m.content + event.content }));
+          } else if (event.type === "done") {
+            updateLast((m) => ({ ...m, cited: event.cited }));
+          } else if (event.type === "error") {
+            updateLast((m) => ({ ...m, content: `Error: ${event.message}`, error: true }));
+          }
+        }
+      }
     } catch {
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1].content =
-          "Error connecting to backend. Make sure the API is running.";
-        return updated;
-      });
+      updateLast((m) => ({
+        ...m,
+        content: "Error connecting to backend. Make sure the API is running.",
+        error: true,
+      }));
     } finally {
       setLoading(false);
     }
@@ -62,7 +106,7 @@ export default function Home() {
     formData.append("file", file);
 
     try {
-      const res = await fetch("http://localhost:8000/upload", {
+      const res = await fetch(`${API_URL}/upload`, {
         method: "POST",
         body: formData,
       });
@@ -123,8 +167,21 @@ export default function Home() {
                   : "bg-gray-800 text-gray-100"
               }`}
             >
-              {msg.content || (
-                <span className="animate-pulse text-gray-400">Thinking...</span>
+              <div className="whitespace-pre-wrap">
+                {msg.content || (
+                  <span className="animate-pulse text-gray-400">Thinking...</span>
+                )}
+              </div>
+              {msg.sources && msg.cited && msg.cited.length > 0 && (
+                <div className="mt-3 border-t border-gray-700 pt-2 space-y-1 text-xs text-gray-400">
+                  {msg.sources
+                    .filter((s) => msg.cited!.includes(s.n))
+                    .map((s) => (
+                      <div key={s.n} title={s.snippet}>
+                        [{s.n}] {s.label}
+                      </div>
+                    ))}
+                </div>
               )}
             </div>
           </div>

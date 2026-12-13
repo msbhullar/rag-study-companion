@@ -1,46 +1,52 @@
 # ingest.py
-# Loads a PDF, splits into chunks, embeds using HuggingFace,
-# and stores vectors in pgvector PostgreSQL database.
+# Loads PDFs, splits them into chunks, embeds them with HuggingFace
+# and stores the vectors in pgvector.
+#
+# Re-ingesting a file replaces its old chunks instead of adding duplicates.
+#
+# Usage:
+#   python ingest.py                     # ingest the bundled study PDFs
+#   python ingest.py notes.pdf other.pdf
+#   python ingest.py --reset             # drop the vector tables first (needed once
+#                                        # when upgrading from the old schema)
 
+import argparse
 import os
-from dotenv import load_dotenv
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import PGVector
 
-load_dotenv()
+from rag.chunking import chunk_pdf
+from rag.store import PgChunkStore
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+DEFAULT_PDFS = ["sample.pdf", "RAG_Study_Companion_Study_Material.pdf"]
 
-def ingest_pdf(pdf_path: str):
-    print(f"Loading PDF: {pdf_path}")
-    loader = PyPDFLoader(pdf_path)
-    documents = loader.load()
-    print(f"Loaded {len(documents)} pages")
 
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=512,
-        chunk_overlap=50,
-        separators=["\n\n", "\n", ".", " "]
-    )
-    chunks = splitter.split_documents(documents)
-    print(f"Split into {len(chunks)} chunks")
+def ingest_pdf(pdf_path: str, source: str | None = None, store: PgChunkStore | None = None) -> int:
+    """Chunk, embed and store one PDF. Returns the number of chunks stored."""
+    source = source or os.path.basename(pdf_path)
+    print(f"Loading PDF: {pdf_path} (source name: {source})")
+    chunks = chunk_pdf(pdf_path, source=source)
+    pages = len({c.metadata["page"] for c in chunks})
+    print(f"Split {pages} pages into {len(chunks)} chunks")
+    store = store or PgChunkStore()
+    store.replace_source(source, chunks)
+    print(f"Stored {len(chunks)} chunks for {source} in pgvector")
+    return len(chunks)
 
-    print("Loading embedding model...")
-    embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
-    )
 
-    print("Storing in pgvector...")
-    vectorstore = PGVector.from_documents(
-        documents=chunks,
-        embedding=embeddings,
-        connection_string=DATABASE_URL,
-        collection_name="study_docs"
-    )
-    print("Done! Documents stored in database.")
-    return vectorstore
+def main():
+    parser = argparse.ArgumentParser(description="Ingest PDFs into pgvector")
+    parser.add_argument("pdfs", nargs="*", default=DEFAULT_PDFS)
+    parser.add_argument("--reset", action="store_true", help="drop and recreate the vector tables first")
+    args = parser.parse_args()
+
+    store = PgChunkStore()
+    if args.reset:
+        print("Dropping vector tables...")
+        store.vectorstore.drop_tables()
+        store = PgChunkStore()
+    for pdf in args.pdfs:
+        ingest_pdf(pdf, store=store)
+    print("Done! Sources in the database:", ", ".join(store.list_sources()))
+
 
 if __name__ == "__main__":
-    ingest_pdf("sample.pdf")
+    main()
