@@ -1,41 +1,25 @@
 # retriever.py
-# Connects to pgvector, takes a user query, embeds it,
-# and retrieves the most relevant chunks from the database.
+# Basic semantic retrieval: embed the query and return the top-k chunks from pgvector.
 
-import os
-from dotenv import load_dotenv
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import PGVector
-
-load_dotenv()
-
-DATABASE_URL = os.getenv("DATABASE_URL")
-
-def get_retriever():
-    embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
-    )
-
-    vectorstore = PGVector(
-        connection_string=DATABASE_URL,
-        embedding_function=embeddings,
-        collection_name="study_docs"
-    )
-
-    # Returns top 4 most relevant chunks for any query
-    return vectorstore.as_retriever(search_kwargs={"k": 4})
+from rag.retrieval import basic_retrieve
+from rag.store import get_store
 
 
-def retrieve(query: str):
-    retriever = get_retriever()
-    results = retriever.invoke(query)
+def get_retriever(k: int = 4):
+    """LangChain retriever over the pgvector collection (used by chain.py)."""
+    return get_store().vectorstore.as_retriever(search_kwargs={"k": k})
 
+
+def retrieve(query: str, k: int = 4):
+    results = basic_retrieve(get_store(), query, k=k)
     print(f"\nQuery: {query}")
     print(f"Found {len(results)} relevant chunks:\n")
     for i, doc in enumerate(results):
-        print(f"--- Chunk {i+1} ---")
+        print(f"--- Chunk {i+1} ({doc.metadata['source']}, page {doc.metadata['page']}) ---")
         print(doc.page_content[:300])
         print()
+    return results
+
 
 if __name__ == "__main__":
     retrieve("What is the main topic of this document?")

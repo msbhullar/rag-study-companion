@@ -1,98 +1,57 @@
 # pipeline.py
-# Wraps the RAG ingestion pipeline in Dagster assets.
-# Gives us a visual UI, scheduling, and observability.
+# The ingestion pipeline as Dagster assets: raw pages -> chunks -> pgvector.
+# Each asset passes its output to the next one, so the PDF is loaded and split once.
+#
+# Run: dagster dev -f pipeline.py   (set PDF_PATHS to a comma-separated list to change the files)
 
 import os
-from dagster import asset, Definitions, MaterializeResult, MetadataValue
-from dotenv import load_dotenv
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import PGVector
 
-load_dotenv()
+from dagster import Definitions, MaterializeResult, MetadataValue, Output, asset
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-PDF_PATH = "sample.pdf"
+from rag.chunking import load_pages, split_pages
+from rag.config import CHUNK_OVERLAP, CHUNK_SIZE, COLLECTION_NAME, EMBEDDING_MODEL
+from rag.store import PgChunkStore
+
+PDF_PATHS = [p.strip() for p in os.getenv("PDF_PATHS", "sample.pdf,RAG_Study_Companion_Study_Material.pdf").split(",") if p.strip()]
 
 
-@asset(description="Loads raw pages from the PDF document")
+@asset(description="Loads raw pages from the PDF documents")
 def raw_documents():
-    loader = PyPDFLoader(PDF_PATH)
-    docs = loader.load()
-    print(f"Loaded {len(docs)} pages from {PDF_PATH}")
+    pages = {path: load_pages(path) for path in PDF_PATHS}
+    return Output(
+        pages,
+        metadata={
+            "page_count": MetadataValue.int(sum(len(p) for p in pages.values())),
+            "source_files": MetadataValue.text(", ".join(PDF_PATHS)),
+        },
+    )
+
+
+@asset(description="Splits pages into chunks with source, page and chunk_index metadata")
+def chunked_documents(raw_documents):
+    chunks = {path: split_pages(pages, os.path.basename(path)) for path, pages in raw_documents.items()}
+    return Output(
+        chunks,
+        metadata={
+            "chunk_count": MetadataValue.int(sum(len(c) for c in chunks.values())),
+            "chunk_size": MetadataValue.int(CHUNK_SIZE),
+            "chunk_overlap": MetadataValue.int(CHUNK_OVERLAP),
+        },
+    )
+
+
+@asset(description="Embeds chunks and stores them in pgvector (replacing older copies of each file)")
+def vector_embeddings(chunked_documents):
+    store = PgChunkStore()
+    stored = sum(store.replace_source(os.path.basename(path), chunks) for path, chunks in chunked_documents.items())
     return MaterializeResult(
         metadata={
-            "page_count": MetadataValue.int(len(docs)),
-            "source_file": MetadataValue.text(PDF_PATH),
-        }
-    )
-
-
-@asset(
-    deps=["raw_documents"],
-    description="Splits documents into chunks using RecursiveCharacterTextSplitter"
-)
-def chunked_documents():
-    loader = PyPDFLoader(PDF_PATH)
-    docs = loader.load()
-
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=512,
-        chunk_overlap=50,
-        separators=["\n\n", "\n", ".", " "]
-    )
-    chunks = splitter.split_documents(docs)
-    print(f"Split into {len(chunks)} chunks")
-
-    return MaterializeResult(
-        metadata={
-            "chunk_count": MetadataValue.int(len(chunks)),
-            "chunk_size": MetadataValue.int(512),
-            "chunk_overlap": MetadataValue.int(50),
-        }
-    )
-
-
-@asset(
-    deps=["chunked_documents"],
-    description="Embeds chunks and stores them in pgvector"
-)
-def vector_embeddings():
-    loader = PyPDFLoader(PDF_PATH)
-    docs = loader.load()
-
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=512,
-        chunk_overlap=50,
-        separators=["\n\n", "\n", ".", " "]
-    )
-    chunks = splitter.split_documents(docs)
-
-    embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
-    )
-
-    vectorstore = PGVector.from_documents(
-        documents=chunks,
-        embedding=embeddings,
-        connection_string=DATABASE_URL,
-        collection_name="study_docs"
-    )
-
-    print(f"Stored {len(chunks)} chunks in pgvector")
-
-    return MaterializeResult(
-        metadata={
-            "chunks_stored": MetadataValue.int(len(chunks)),
-            "embedding_model": MetadataValue.text("all-MiniLM-L6-v2"),
-            "collection": MetadataValue.text("study_docs"),
+            "chunks_stored": MetadataValue.int(stored),
+            "embedding_model": MetadataValue.text(EMBEDDING_MODEL),
+            "collection": MetadataValue.text(COLLECTION_NAME),
             "database": MetadataValue.text("pgvector"),
         }
     )
 
 
-# Register all assets with Dagster
-defs = Definitions(
-    assets=[raw_documents, chunked_documents, vector_embeddings]
-)
+defs = Definitions(assets=[raw_documents, chunked_documents, vector_embeddings])

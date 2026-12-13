@@ -9,10 +9,11 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 - **PDF ingestion** — Upload any PDF and have it chunked, embedded, and stored automatically
 - **Semantic search** — Questions are matched against your documents using vector similarity
 - **Advanced retrieval** — Sentence-window and auto-merging retrieval strategies with a query router that picks the right one per question
-- **Conversational memory** — Follow-up questions work naturally without repeating context
+- **Conversational memory** — The web app and CLI remember the last 3 exchanges; follow-up questions ("what are examples of it?") are rewritten into standalone questions before retrieval
+- **Citations** — Answers cite their sources as [1], [2] and the UI lists the file and page for each citation
 - **Pipeline orchestration** — Dagster-powered ingestion pipeline with a visual UI and run history
-- **Custom evaluation** — LLM-as-judge scoring across faithfulness, answer relevancy, and context precision
-- **Streaming chat UI** — Next.js frontend with real-time responses and PDF upload
+- **Evaluation harness** — 135-question labelled test set, retrieval metrics (hit rate, recall@k, MRR, precision) and LLM-as-judge answer metrics (faithfulness, relevance, correctness, abstention) in one command
+- **Streaming chat UI** — Next.js frontend that renders the answer token by token as the backend streams it
 
 ---
 
@@ -20,14 +21,15 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 
 | Layer | Technology |
 |---|---|
-| LLM | OpenAI GPT-3.5-turbo |
+| LLM | OpenAI chat model, set with `OPENAI_MODEL` (default `gpt-5.6-terra`; GPT-3.5-turbo was retired by OpenAI on 2026-10-23) |
 | Embeddings | sentence-transformers/all-MiniLM-L6-v2 (HuggingFace) |
-| Vector Store | pgvector (PostgreSQL) |
-| RAG Framework | LangChain (LCEL) |
+| Vector Store | pgvector (PostgreSQL) via `langchain-postgres` |
+| RAG Framework | LangChain |
 | Pipeline Orchestration | Dagster |
 | Backend API | FastAPI + Uvicorn |
-| Frontend | Next.js 14 + Tailwind CSS |
-| Containerization | Docker |
+| Frontend | Next.js 16 + React 19 + Tailwind CSS 4 |
+| Database container | Docker (`pgvector/pgvector` image) |
+| Testing | pytest |
 
 ---
 
@@ -35,19 +37,33 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 
 ```
 rag-study-companion/
-├── ingest.py               # PDF loading, chunking, embedding, pgvector storage
-├── retriever.py            # Basic semantic retrieval from pgvector
-├── advanced_retriever.py   # Sentence-window + auto-merging retrieval + query router
-├── chain.py                # LangChain LCEL chain: retriever + LLM + prompt
-├── memory_chain.py         # Conversational memory with sliding window
-├── pipeline.py             # Dagster pipeline with 3 observable assets
-├── evaluate.py             # Custom RAG evaluation (faithfulness, relevancy, precision)
-├── api.py                  # FastAPI backend with /ask and /upload endpoints
-├── .env                    # Environment variables (not committed)
-├── requirements.txt        # Python dependencies
-└── rag-frontend/           # Next.js frontend
-    └── app/
-        └── page.tsx        # Chat UI with streaming and PDF upload
+├── rag/                       # Core library used by every entry point
+│   ├── config.py              # Settings from .env, cached embedding model, LLM factory
+│   ├── chunking.py            # PDF loading and chunking with source/page/chunk_index metadata
+│   ├── store.py               # pgvector store + in-memory store (same interface)
+│   ├── retrieval.py           # Basic, sentence-window, auto-merging retrieval + query router
+│   └── generation.py          # Question condensing, cited prompts, answer + streaming
+├── ingest.py                  # Ingest PDFs into pgvector (re-ingesting a file replaces it)
+├── retriever.py               # Basic retrieval demo
+├── advanced_retriever.py      # Sentence-window / auto-merging demo
+├── chain.py                   # Minimal LCEL chain (basic retrieval -> prompt -> LLM)
+├── memory_chain.py            # CLI chat with memory and citations
+├── main.py                    # CLI entry point (runs memory_chain)
+├── api.py                     # FastAPI backend: streaming /ask, /ask/sync, /upload, /health
+├── pipeline.py                # Dagster pipeline with 3 assets
+├── evaluate.py                # Shortcut for `python -m eval.run_eval`
+├── eval/
+│   ├── testset.jsonl          # 135 labelled questions (human-reviewable)
+│   ├── run_eval.py            # Runs all metrics and prints tables
+│   ├── metrics.py             # Retrieval metrics
+│   ├── judge.py               # LLM-as-judge answer metrics
+│   ├── validate_testset.py    # Checks every evidence quote against the PDFs
+│   ├── generate_testset.py    # Drafts new questions from your own PDFs for review
+│   └── results/               # Saved runs (baseline.md is the reference point)
+├── tests/                     # pytest unit tests (no database or API key needed)
+├── frontend/                  # Next.js chat UI (app/page.tsx)
+├── .env.example               # Copy to .env
+└── requirements.txt
 ```
 
 ---
@@ -55,35 +71,34 @@ rag-study-companion/
 ## Architecture
 
 ```
-User Question
+User question (+ last 3 exchanges from the UI)
+     │
+     ▼
+Question condenser (LLM) ── rewrites follow-ups into standalone questions
      │
      ▼
 Query Router ──────────────────────────────────┐
      │                                         │
-     ▼ (factual)                    ▼ (broad/summary)
+     ▼ (factual / default)          ▼ (broad / summary)
 Sentence-Window               Auto-Merging
 Retriever                     Retriever
+(hit chunks ± 1 neighbour)    (merge hits from the same page)
      │                             │
      └──────────┬──────────────────┘
                 ▼
-         pgvector DB
-         (embeddings)
+         pgvector DB (embeddings + source/page/chunk_index metadata)
                 │
                 ▼
-        Retrieved Chunks
+   Numbered passages [1] [2] ... with file and page
                 │
                 ▼
-     Conversational Memory
-      (last 3 exchanges)
+     Chat history + passages → LLM (cites [n])
                 │
                 ▼
-       GPT-3.5-turbo LLM
+   FastAPI streams NDJSON events: sources → tokens → done
                 │
                 ▼
-         Final Answer
-                │
-                ▼
-     Next.js Chat Interface
+     Next.js chat (streamed answer + cited sources)
 ```
 
 ---
@@ -100,7 +115,7 @@ Retriever                     Retriever
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/rag-study-companion.git
+git clone https://github.com/msbhullar/rag-study-companion.git
 cd rag-study-companion
 ```
 
@@ -114,11 +129,12 @@ pip install -r requirements.txt
 
 ### 3. Set up environment variables
 
-Create a `.env` file in the root directory:
+Copy `.env.example` to `.env` and fill in your key:
 
 ```env
 OPENAI_API_KEY=your_openai_api_key_here
 DATABASE_URL=postgresql://postgres:password@localhost:5432/studydb
+# Optional: OPENAI_MODEL, JUDGE_MODEL, LLM_TEMPERATURE, MEMORY_TURNS
 ```
 
 ### 4. Start the vector database
@@ -129,16 +145,18 @@ docker run -d \
   -e POSTGRES_PASSWORD=password \
   -e POSTGRES_DB=studydb \
   -p 5432:5432 \
-  ankane/pgvector
+  pgvector/pgvector:pg16
 ```
 
-### 5. Ingest a PDF
-
-Place any PDF in the project root and run:
+### 5. Ingest PDFs
 
 ```bash
-python ingest.py
+python ingest.py                 # ingests sample.pdf and RAG_Study_Companion_Study_Material.pdf
+python ingest.py my_notes.pdf    # or any PDFs you choose
 ```
+
+Re-ingesting a file replaces its chunks instead of duplicating them.
+**Upgrading from the old version?** The vector tables changed (new `langchain-postgres` schema and chunk metadata), so run `python ingest.py --reset` once.
 
 Or use the Dagster pipeline UI for a visual run:
 
@@ -156,11 +174,13 @@ uvicorn api:app --reload --port 8000
 ### 7. Start the frontend
 
 ```bash
-cd rag-frontend
+cd frontend
 npm install
 npm run dev
-# Open http://localhost:3000
+# Open http://localhost:3000 (set NEXT_PUBLIC_API_URL if the API is not on localhost:8000)
 ```
+
+You can also chat in the terminal with `python main.py`.
 
 ---
 
@@ -170,35 +190,52 @@ npm run dev
 2. Type a question about your study materials and press Enter or click Send
 3. To add new documents, click **Upload PDF** and select a file
 4. Follow-up questions work naturally — the assistant remembers the last 3 exchanges
+5. Each answer lists the file and page of every source it cites
 
 ---
 
 ## Retrieval Strategies
 
 ### Sentence-Window Retrieval
-Used for factual questions ("what is", "define", "explain"). Retrieves the matching chunk plus its neighboring chunks for richer context, reducing the chance of a truncated answer.
+Used for factual questions and as the default. Finds the top 4 chunks, then adds the chunk before and after each one (by `chunk_index`, from the same file) so an answer that spills over a chunk boundary is not lost. Windows that overlap are merged, so no chunk is sent to the LLM twice.
 
 ### Auto-Merging Retrieval
-Used for broad questions ("summarize", "list all", "overview"). When multiple chunks from the same page are retrieved, they are merged into a single document to provide a more complete answer.
+Used for broad questions ("summarize", "list all", "overview", "what topics", "everything about"). Finds the top 6 chunks; when 2 or more come from the same page of the same file they are merged, in reading order, into one passage.
 
 ### Query Router
-A keyword-based router automatically selects the best retrieval strategy based on the question type. Factual questions → sentence-window. Summary questions → auto-merging.
+A keyword router picks the strategy: summary keywords → auto-merging, everything else → sentence-window.
+
+### De-duplication
+Search results are de-duplicated by chunk id and by normalised text before they reach the LLM.
 
 ---
 
 ## Evaluation
 
-Run the custom evaluation suite to score your RAG pipeline:
-
 ```bash
-python evaluate.py
+python -m eval.run_eval                 # retrieval + answer metrics (answer metrics need OPENAI_API_KEY)
+python -m eval.run_eval --skip-answers  # retrieval metrics only: no API calls, no database
+python -m eval.run_eval --store pg      # evaluate against the live pgvector database
 ```
 
-Outputs three metrics scored 0.0 to 1.0:
+The test set (`eval/testset.jsonl`) has 135 questions written from the two bundled PDFs: 125 answerable questions, each labelled with exact evidence quotes, the file and the pages, plus 10 questions the documents cannot answer. A retrieved passage counts as relevant when it contains an evidence quote, so the labels stay valid when chunking changes. See [eval/README.md](eval/README.md) for the metrics and how to add questions.
 
-- **Faithfulness** — Is the answer grounded in the retrieved context?
-- **Answer Relevancy** — Does the answer address the question?
-- **Context Precision** — Are the retrieved chunks relevant to the question?
+**Baseline** (`eval/results/baseline.md`, all-MiniLM-L6-v2, chunk size 512 characters, overlap 50):
+
+| strategy        | hit rate | recall | MRR   | precision | passages | context chars |
+|-----------------|----------|--------|-------|-----------|----------|---------------|
+| basic (top 4)   | 0.880    | 0.876  | 0.687 | 0.228     | 4.0      | 1589          |
+| sentence_window | 0.944    | 0.944  | 0.863 | 0.443     | 2.5      | 3560          |
+| auto_merging    | 0.920    | 0.916  | 0.779 | 0.225     | 4.6      | 2330          |
+| auto (router)   | 0.944    | 0.944  | 0.863 | 0.441     | 2.5      | 3555          |
+
+Answer metrics (faithfulness, relevance, correctness, citation rate, abstention on unanswerable questions) are computed by an LLM judge and need an OpenAI key; the baseline for them has not been recorded yet.
+
+## Tests
+
+```bash
+pytest -q
+```
 
 ---
 
@@ -215,7 +252,7 @@ source venv/bin/activate
 uvicorn api:app --reload --port 8000
 
 # 4. Start the frontend (new terminal)
-cd rag-frontend && npm run dev
+cd frontend && npm run dev
 ```
 
 ---
@@ -224,8 +261,9 @@ cd rag-frontend && npm run dev
 
 - Add user authentication
 - Support multiple document collections per user
-- Implement true streaming with Server-Sent Events
-- Add re-ranking with a cross-encoder model
+- Hybrid retrieval (BM25 + vectors) and re-ranking with a cross-encoder model
+- Corrective RAG with web search fallback
+- Tutor mode, quiz generator and grader
 - Deploy to AWS/GCP with persistent volumes
 
 ---

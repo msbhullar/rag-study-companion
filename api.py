@@ -1,84 +1,92 @@
 # api.py
-# FastAPI backend that exposes the RAG chain as an API
-# with streaming support for the frontend.
+# FastAPI backend for the Next.js frontend.
+#
+#   POST /ask       streams the answer as newline-delimited JSON (NDJSON) events:
+#                     {"type": "sources", "sources": [...], "strategy": ..., "standalone_question": ...}
+#                     {"type": "token", "content": "..."}      (many)
+#                     {"type": "done", "cited": [1, 3]}
+#                     {"type": "error", "message": "..."}      (only on failure)
+#   POST /ask/sync  same request, returns one JSON object (handy for curl and scripts)
+#   POST /upload    ingests a PDF
+#   GET  /health
+#
+# The API is stateless: the frontend sends the recent conversation in `history`.
 
+import json
 import os
-from fastapi import FastAPI, UploadFile, File
-from fastapi.responses import StreamingResponse
+import tempfile
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
-from langchain_core.prompts import PromptTemplate
-from langchain_core.output_parsers import StrOutputParser
-from advanced_retriever import advanced_retrieve
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
 from ingest import ingest_pdf
-import shutil
+from rag.generation import answer, stream_answer
 
-load_dotenv()
+app = FastAPI(title="RAG Study Companion")
 
-app = FastAPI()
-
-# Allow Next.js frontend to talk to this API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
 class QuestionRequest(BaseModel):
     question: str
+    history: list[ChatMessage] = Field(default_factory=list)
+    strategy: str = "auto"
 
-prompt = PromptTemplate.from_template("""You are a helpful study assistant.
-Use the following context from the student's study materials to answer the question.
-If the answer is not in the context, say "I don't have enough information in your documents to answer that."
-
-Context:
-{context}
-
-Question: {question}
-
-Answer:""")
-
-def get_llm():
-    return ChatOpenAI(
-        model_name="gpt-3.5-turbo",
-        temperature=0,
-        openai_api_key=os.getenv("OPENAI_API_KEY"),
-        streaming=True
-    )
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
+
 @app.post("/ask")
-async def ask(request: QuestionRequest):
-    docs = advanced_retrieve(request.question)
-    context = "\n\n".join(doc.page_content for doc in docs)
+def ask(request: QuestionRequest):
+    history = [m.model_dump() for m in request.history]
 
-    llm = ChatOpenAI(
-        model_name="gpt-3.5-turbo",
-        temperature=0,
-        openai_api_key=os.getenv("OPENAI_API_KEY"),
-        streaming=False
-    )
+    def events():
+        try:
+            for event in stream_answer(request.question, history=history, strategy=request.strategy):
+                yield json.dumps(event) + "\n"
+        except Exception as exc:  # surface the problem to the UI instead of a silent hang
+            yield json.dumps({"type": "error", "message": str(exc)}) + "\n"
 
-    chain = prompt | llm | StrOutputParser()
-    answer = chain.invoke({
-        "question": request.question,
-        "context": context
-    })
+    return StreamingResponse(events(), media_type="application/x-ndjson")
 
-    return {"answer": answer}
+
+@app.post("/ask/sync")
+def ask_sync(request: QuestionRequest):
+    result = answer(request.question, history=[m.model_dump() for m in request.history], strategy=request.strategy)
+    return {
+        "answer": result["answer"],
+        "sources": result["sources"],
+        "cited": result["cited"],
+        "strategy": result["strategy"],
+        "standalone_question": result["standalone_question"],
+    }
+
 
 @app.post("/upload")
-async def upload(file: UploadFile = File(...)):
-    temp_path = f"/tmp/{file.filename}"
-    with open(temp_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    ingest_pdf(temp_path)
-    return {"message": f"{file.filename} ingested successfully"}
+def upload(file: UploadFile = File(...)):
+    name = os.path.basename(file.filename or "upload.pdf")
+    if not name.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are supported")
+    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
+        tmp.write(file.file.read())
+        tmp_path = tmp.name
+    try:
+        n = ingest_pdf(tmp_path, source=name)
+    finally:
+        os.remove(tmp_path)
+    return {"message": f"{name} ingested successfully ({n} chunks)"}
