@@ -5,7 +5,7 @@ from rag import generation
 
 def test_stream_answer_events_and_citations(store):
     llm = FakeListChatModel(responses=["ReLU and sigmoid are examples [1]."])
-    events = list(generation.stream_answer("What are examples of activation functions?", store=store, llm=llm))
+    events = list(generation.stream_answer("What are examples of activation functions?", store=store, llm=llm, pipeline="baseline"))
     assert events[0]["type"] == "sources" and events[0]["sources"][0]["n"] == 1
     tokens = "".join(e["content"] for e in events if e["type"] == "token")
     assert tokens == "ReLU and sigmoid are examples [1]."
@@ -18,7 +18,7 @@ def test_follow_up_is_condensed_before_retrieval(store):
         {"role": "user", "content": "What is an activation function?"},
         {"role": "assistant", "content": "It adds non-linearity [1]."},
     ]
-    result = generation.answer("What are some examples of it?", history=history, store=store, llm=llm)
+    result = generation.answer("What are some examples of it?", history=history, store=store, llm=llm, pipeline="baseline")
     assert result["standalone_question"] == "What are examples of activation functions?"
     assert any("sigmoid" in d.page_content.lower() for d in result["docs"])
     # history is sent to the LLM as chat messages before the new question

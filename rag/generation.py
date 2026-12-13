@@ -9,7 +9,14 @@
 #   4. Ask the LLM to answer only from those passages and cite them as [n].
 #
 # answer() returns the whole result; stream_answer() yields events for the API.
+#
+# Two pipelines:
+#   baseline  the Phase 1 flow above (retrieve once, always answer from the notes)
+#   crag      corrective RAG (rag/crag.py): grade the retrieved passages, rewrite and retry,
+#             fall back to optional web search or abstain. Default; set RAG_PIPELINE=baseline
+#             to switch back.
 
+import os
 import re
 from typing import Iterator
 
@@ -115,15 +122,55 @@ def prepare(question: str, history=None, store=None, strategy: str = "auto", llm
     }
 
 
-def answer(question: str, history=None, store=None, strategy: str = "auto", llm=None) -> dict:
+PIPELINES = ("baseline", "crag")
+_crag_pipelines: dict = {}
+
+
+def default_pipeline() -> str:
+    return os.getenv("RAG_PIPELINE", "crag").lower()
+
+
+def get_crag_pipeline(store=None, llm=None, **kwargs):
+    """CRAG pipeline for the default store is cached so interrupted runs can be resumed."""
+    from rag.crag import CragPipeline
+
+    if store is None and llm is None and not kwargs:
+        if "default" not in _crag_pipelines:
+            _crag_pipelines["default"] = CragPipeline(get_store())
+        return _crag_pipelines["default"]
+    return CragPipeline(store or get_store(), llm=llm, **kwargs)
+
+
+def answer(question: str, history=None, store=None, strategy: str = "auto", llm=None,
+           pipeline: str | None = None, **crag_kwargs) -> dict:
+    pipeline = pipeline or default_pipeline()
+    if pipeline == "crag":
+        result = get_crag_pipeline(store, llm, **crag_kwargs).invoke(question, history=normalize_history(history), strategy=strategy)
+        if result["status"] == "done":
+            result["strategy"] = result.get("used_strategy")
+        return result
+    if pipeline != "baseline":
+        raise ValueError(f"Unknown pipeline {pipeline!r}; choose from {PIPELINES}")
     llm = llm or get_llm()
     state = prepare(question, history, store, strategy, llm=llm)
     text = StrOutputParser().invoke(llm.invoke(state["messages"]))
     return {**state, "answer": text, "sources": sources_from_docs(state["docs"]), "cited": cited_numbers(text)}
 
 
-def stream_answer(question: str, history=None, store=None, strategy: str = "auto", llm=None) -> Iterator[dict]:
-    """Yield {"type": "sources"}, then one {"type": "token"} per streamed chunk, then {"type": "done"}."""
+def stream_answer(question: str, history=None, store=None, strategy: str = "auto", llm=None,
+                  pipeline: str | None = None, **crag_kwargs) -> Iterator[dict]:
+    """Yield {"type": "sources"}, then one {"type": "token"} per streamed chunk, then {"type": "done"}.
+
+    With the crag pipeline a run can instead end with {"type": "interrupt"} when web sources
+    need approval (WEB_APPROVAL=interrupt); continue it with resume_stream().
+    """
+    pipeline = pipeline or default_pipeline()
+    if pipeline == "crag":
+        yield from get_crag_pipeline(store, llm, **crag_kwargs).stream(
+            question, history=normalize_history(history), strategy=strategy)
+        return
+    if pipeline != "baseline":
+        raise ValueError(f"Unknown pipeline {pipeline!r}; choose from {PIPELINES}")
     llm = llm or get_llm(streaming=True)
     state = prepare(question, history, store, strategy, llm=llm)
     yield {
@@ -141,3 +188,8 @@ def stream_answer(question: str, history=None, store=None, strategy: str = "auto
             full += token
             yield {"type": "token", "content": token}
     yield {"type": "done", "cited": cited_numbers(full)}
+
+
+def resume_stream(thread_id: str, decision) -> Iterator[dict]:
+    """Continue a CRAG run that paused for web-source approval (default store only)."""
+    yield from get_crag_pipeline().stream(None, thread_id=thread_id, resume=decision)
