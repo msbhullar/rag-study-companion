@@ -14,6 +14,7 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 - **Corrective RAG** — A LangGraph graph grades every retrieved passage, drops weak ones, rewrites the query and retries when the notes don't cover the question, then falls back to web search or says it doesn't know instead of guessing
 - **Optional web search** — Swappable provider (Tavily by default, set with `.env`). Web answers cite clickable links as [W1], [W2] and are labelled as not coming from your notes. Without a key the app simply abstains
 - **Human approval hook** — With `WEB_APPROVAL=interrupt` the graph pauses (LangGraph `interrupt()`) and the student chooses whether to trust the web sources before they are used
+- **Study mode (Phase 3)** — A LangGraph supervisor routes each message to a Socratic **tutor**, a **quiz generator** or a **grader**, all reading your notes through corrective RAG. New quiz items and low-confidence grades pause for a person (`interrupt()`), and a learner model tracks mastery per concept (Bayesian Knowledge Tracing) and schedules reviews (SM-2 spaced repetition)
 - **Pipeline orchestration** — Dagster-powered ingestion pipeline with a visual UI and run history
 - **Evaluation harness** — 135-question labelled test set, retrieval metrics (hit rate, recall@k, MRR, precision) and LLM-as-judge answer metrics (faithfulness, relevance, correctness, abstention) in one command
 - **Streaming chat UI** — Next.js frontend that renders the answer token by token as the backend streams it
@@ -49,6 +50,9 @@ rag-study-companion/
 │   ├── retrieval.py           # Basic, sentence-window, auto-merging retrieval + query router
 │   ├── generation.py          # Question condensing, cited prompts, answer + streaming (baseline or crag)
 │   ├── crag.py                # Corrective RAG LangGraph graph + runner (stream, interrupt, resume)
+│   ├── study.py               # Study mode: supervisor graph routing to tutor / quiz / grader + runner
+│   ├── agents.py              # Tutor (Socratic / explain), quiz generator and answer grader
+│   ├── learner.py             # Learner model: BKT mastery, SM-2 review schedule, quiz bank (SQLite)
 │   ├── grader.py              # Retrieval grader: LLM or heuristic, correct / ambiguous / incorrect
 │   ├── rewrite.py             # Query rewriting for the retry and the web search
 │   └── web_search.py          # Optional web search providers (Tavily) behind one interface
@@ -58,19 +62,20 @@ rag-study-companion/
 ├── chain.py                   # Minimal LCEL chain (basic retrieval -> prompt -> LLM)
 ├── memory_chain.py            # CLI chat with memory and citations
 ├── main.py                    # CLI entry point (runs memory_chain)
-├── api.py                     # FastAPI backend: streaming /ask, /ask/resume, /ask/sync, /upload, /health
+├── api.py                     # FastAPI backend: /ask, /ask/resume, /ask/sync, /study, /study/resume, /learner, /quiz/items, /upload
 ├── pipeline.py                # Dagster pipeline with 3 assets
 ├── evaluate.py                # Shortcut for `python -m eval.run_eval`
 ├── eval/
 │   ├── testset.jsonl          # 135 labelled questions (human-reviewable)
 │   ├── run_eval.py            # Runs all metrics and prints tables
+│   ├── run_study_eval.py      # Study agents: grader agreement, quiz groundedness, tutor, learner model
 │   ├── metrics.py             # Retrieval metrics
 │   ├── judge.py               # LLM-as-judge answer metrics
 │   ├── validate_testset.py    # Checks every evidence quote against the PDFs
 │   ├── generate_testset.py    # Drafts new questions from your own PDFs for review
 │   └── results/               # Saved runs (baseline.md = Phase 1, crag-heuristic.md = corrective RAG)
 ├── tests/                     # pytest unit tests (no database or API key needed)
-├── frontend/                  # Next.js chat UI (app/page.tsx)
+├── frontend/                  # Next.js UI: Q&A chat (app/page.tsx) and study mode (app/study/page.tsx)
 ├── .env.example               # Copy to .env
 └── requirements.txt
 ```
@@ -127,7 +132,26 @@ condense ─► retrieve ─► grade ──correct─────────�
 * **approve_web** is the human-in-the-loop hook: `auto` accepts the results (or applies an `approve_fn` policy such as a domain allowlist), `interrupt` pauses the graph until the student approves (`POST /ask/resume`), `deny` never uses the web.
 * **compose** picks the route (`notes`, `mixed`, `web` or `abstain`) and emits the sources event; with no usable source the answer is "I don't have enough information in your documents to answer that."
 
-Set `RAG_PIPELINE=baseline` to get the Phase 1 behaviour back. Tutor, quiz and grading agents planned for later phases can reuse `build_crag_graph()` as a subgraph.
+Set `RAG_PIPELINE=baseline` to get the Phase 1 behaviour back.
+
+### Study mode: supervisor + tutor, quiz and grader agents (`rag/study.py`)
+
+```
+                       ┌─► tutor ─────────────────────────────────────────┐
+START ─► supervisor ───┼─► quiz_generate ─► quiz_review ─► quiz_ask ──────┼─► finish ─► END
+                       ├─► grade ────────► grade_review ─► grade_record ──┤
+                       └─► progress / skip ───────────────────────────────┘
+                                   (quiz_review and grade_review can pause with interrupt())
+```
+
+* **supervisor** routes each message. Rules by default (free and predictable): a button in the UI (`action`) wins; while a quiz question is open the next message is graded unless it asks for a hint, skips, or asks something new; "quiz me on ..." goes to the quiz; "how am I doing" to progress; everything else to the tutor. `SUPERVISOR=llm` lets the chat model classify instead.
+* **tutor** gets passages from the corrective-RAG graph (`build_crag_graph(..., with_generation=False)` used as a subgraph) and replies in **Socratic** mode: one cited hint and one guiding question, without handing over the answer. Its level adapts to the student's mastery of the closest concept. **Explain** mode gives a direct, cited explanation. "Hint" on an open quiz question asks the tutor for a hint on that question.
+* **quiz_generate** picks the next question from this session's queue, then a concept that is due for spaced repetition, then new items written from the notes on the requested (or weakest) topic. Each item keeps its reference answer and source passage; items without a valid source or that repeat the bank are dropped.
+* **quiz_review** (human in the loop, `QUIZ_APPROVAL=interrupt`): new items wait for a person to approve, edit or reject them before any student sees them. Approved items go into the quiz bank and come back in reviews.
+* **grade** scores the answer against the reference answer and source passage (0, 0.25, 0.5, 0.75, 1) with a confidence. **grade_review** (`GRADE_REVIEW=interrupt`) sends grades with confidence below `GRADE_CONFIDENCE` (0.7) to a person, who accepts, changes or discards them, so a doubtful grade never changes the learner model on its own.
+* **grade_record** updates the learner model (`rag/learner.py`): mastery per concept with Bayesian Knowledge Tracing (partial credit), and the next review date with SM-2 (1 day, 6 days, then interval x ease; a miss restarts it).
+
+Each session is a LangGraph thread with a checkpointer, so the open question, the queue and the chat history carry over between messages and paused runs can be resumed. Generating and reviewing are separate nodes because a resumed node runs again from the start: the model is not called twice when the person answers.
 
 ---
 
@@ -213,6 +237,8 @@ npm run dev
 
 You can also chat in the terminal with `python main.py`.
 
+Study mode is at `http://localhost:3000/study`. Mastery, review dates and the quiz bank are stored in `data/learner.db` (SQLite, git-ignored).
+
 ---
 
 ## How to Use
@@ -222,7 +248,8 @@ You can also chat in the terminal with `python main.py`.
 3. To add new documents, click **Upload PDF** and select a file
 4. Follow-up questions work naturally — the assistant remembers the last 3 exchanges
 5. Each answer lists the file and page of every source it cites
-6. If your notes don't cover a question, the answer is labelled **From the web, not your notes** and its web sources are clickable links (needs `TAVILY_API_KEY`; otherwise the assistant says it doesn't know)
+6. Open **Study mode** to be tutored and quizzed: ask a question for a Socratic hint, say "quiz me on <topic>", answer, and use **Hint** / **Skip**. Approve or edit new quiz questions when asked, and check any grade the grader is unsure about. The side panel shows mastery per topic and what is due for review
+7. If your notes don't cover a question, the answer is labelled **From the web, not your notes** and its web sources are clickable links (needs `TAVILY_API_KEY`; otherwise the assistant says it doesn't know)
 
 ---
 
@@ -276,7 +303,18 @@ The test set (`eval/testset.jsonl`) has 135 questions written from the two bundl
 
 Grading drops off-topic passages, so precision rises 15% with 6% less text sent to the model, at the cost of one answerable question (q001) being graded too low. The heuristic grader's three thresholds were tuned on this same test set, so these numbers are optimistic; the LLM grader (`--grader llm`) has no tuned thresholds. The near-miss unanswerable questions ("What is the Module 7 assignment about?" when the notes cover Module 6) are what a keyword heuristic cannot catch, which is why the LLM grader is the default when a key is set.
 
-Answer metrics (faithfulness, relevance, correctness, citation rate, abstention, web-citation rate) are computed by an LLM judge for both pipelines side by side and need an OpenAI key (plus `TAVILY_API_KEY` to include web answers); they have not been recorded yet.
+**Answer quality, baseline vs corrective RAG** (`eval/results/baseline-answers.md`, all 135 questions, `gpt-5.6-terra` answering and judging, LLM grader and rewriter, no web search):
+
+| answer metric | baseline | corrective RAG |
+|---|---|---|
+| faithfulness | 0.992 | 0.985 |
+| answer relevance | 0.984 | 1.000 |
+| correctness | 0.964 | 0.986 |
+| citation rate | 1.000 | 1.000 |
+| false refusals (answerable) | 0.016 | 0.008 |
+| abstained when unanswerable | 1.000 | 1.000 |
+
+With the LLM grader, corrective RAG keeps the same hit rate (0.944) while precision rises from 0.441 to 0.696 with 28% less context, it never sends an answerable question to the fallback (0 / 125), and it flags all 10 unanswerable questions as weak (8 / 10 abstain before generation). Three CRAG answers (q114, q116, q117) failed with a transient connection error and are left out of its averages. The newer model already abstains on all unanswerable questions in the baseline too, so the abstention gain from Phase 2 shows up in routing (no wasted generation, web fallback when enabled) rather than in the final answers. Web metrics need `TAVILY_API_KEY`.
 
 ## Tests
 
@@ -309,7 +347,8 @@ cd frontend && npm run dev
 - Add user authentication
 - Support multiple document collections per user
 - Hybrid retrieval (BM25 + vectors) and re-ranking with a cross-encoder model
-- Tutor mode, quiz generator and grader
+- Persist study sessions across API restarts (a SQLite or Postgres LangGraph checkpointer instead of the in-memory one)
+- Fit the BKT parameters to real student answers once there are enough of them
 - Deploy to AWS/GCP with persistent volumes
 
 ---
