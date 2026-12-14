@@ -349,7 +349,7 @@ def main(argv=None):
         json.dump(out, f, indent=2)
     with open(os.path.join(args.out_dir, f"{label}.md"), "w") as f:
         f.write("\n".join(md))
-    print(f"\nSaved eval/results/{label}.json and .md ({time.time() - started:.0f}s)")
+    print(f"\nSaved {os.path.join(args.out_dir, label)}.json and .md ({time.time() - started:.0f}s)")
     return out
 
 
