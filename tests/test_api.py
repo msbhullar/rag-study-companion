@@ -61,3 +61,39 @@ def test_ask_sync_reports_interrupt(monkeypatch):
                                                          "interrupt": {"type": "approve_web_sources"}})
     r = TestClient(api.app).post("/ask/sync", json={"question": "hi", "pipeline": "crag"})
     assert r.json() == {"status": "interrupted", "thread_id": "t1", "interrupt": {"type": "approve_web_sources"}}
+
+
+class FakeStudy:
+    def __init__(self):
+        from rag.learner import LearnerModel
+
+        self.learner = LearnerModel(":memory:")
+        self.calls = []
+
+    def stream(self, message, **kw):
+        self.calls.append((message, kw))
+        yield {"type": "agent", "agent": "quiz", "session_id": "s1"}
+        yield {"type": "interrupt", "session_id": "s1", "payload": {"type": "approve_quiz_items", "items": []}}
+
+    def invoke(self, message, **kw):
+        return {"status": "done", "session_id": "s1", "agent": "tutor", "reply": "Hint?", "trace": []}
+
+
+def test_study_endpoints(monkeypatch):
+    fake = FakeStudy()
+    monkeypatch.setattr(api, "_study", fake)
+    client = TestClient(api.app)
+    with client.stream("POST", "/study", json={"message": "quiz me on x", "learner_id": "ana"}) as r:
+        events = [json.loads(line) for line in r.iter_lines() if line]
+    assert [e["type"] for e in events] == ["agent", "interrupt"]
+    assert fake.calls[0][1]["learner_id"] == "ana"
+
+    with client.stream("POST", "/study/resume", json={"session_id": "s1", "decision": [{"id": "a", "question": "Q?"}]}) as r:
+        list(r.iter_lines())
+    assert fake.calls[1][1]["resume"] == [{"id": "a", "question": "Q?"}]
+
+    assert client.post("/study/sync", json={"message": "hi"}).json()["reply"] == "Hint?"
+    fake.learner.record("ana", "bm25", 1.0)
+    assert client.get("/learner/ana").json()["concepts"][0]["concept"] == "bm25"
+    assert client.get("/quiz/items?status=pending").json() == {"items": []}
+    assert client.get("/quiz/items?status=bogus").status_code == 400

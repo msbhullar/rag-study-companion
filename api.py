@@ -12,6 +12,15 @@
 #   POST /ask/resume  continue a run that paused for web-source approval:
 #                     {"thread_id": ..., "approved": true | false | ["https://...", ...]}
 #   POST /ask/sync  same request as /ask, returns one JSON object (handy for curl and scripts)
+#   POST /study     study mode (Phase 3): a supervisor routes the message to the tutor, quiz or grader
+#                   agent. Same NDJSON stream, plus {"type": "agent"}, {"type": "quiz_item"}, {"type": "grade"},
+#                   {"type": "progress"} events. {"type": "interrupt"} means a person must review new quiz
+#                   items or an uncertain grade; continue with POST /study/resume.
+#                   Body: {"message", "learner_id", "session_id", "action"?, "mode": "socratic" | "explain"}
+#   POST /study/resume  {"session_id", "decision": true | false | [ids or edited items] | {"score", "feedback"}}
+#   POST /study/sync    same as /study, one JSON object
+#   GET  /learner/{learner_id}   mastery per concept and what is due for review
+#   GET  /quiz/items?status=approved|pending|rejected   the quiz bank
 #   POST /upload    ingests a PDF
 #   GET  /health
 #
@@ -28,6 +37,19 @@ from pydantic import BaseModel, Field
 
 from ingest import ingest_pdf
 from rag.generation import answer, resume_stream, stream_answer
+
+_study = None
+
+
+def get_study():
+    """Process-wide study session graph (pgvector store, SQLite learner model)."""
+    global _study
+    if _study is None:
+        from rag.store import get_store
+        from rag.study import StudySession
+
+        _study = StudySession(get_store())
+    return _study
 
 app = FastAPI(title="RAG Study Companion")
 
@@ -50,6 +72,19 @@ class QuestionRequest(BaseModel):
     history: list[ChatMessage] = Field(default_factory=list)
     strategy: str = "auto"
     pipeline: str | None = None  # "crag" (default, RAG_PIPELINE) or "baseline"
+
+
+class StudyRequest(BaseModel):
+    message: str
+    learner_id: str = "default"
+    session_id: str | None = None
+    action: str | None = None  # tutor | quiz | answer | progress | hint | skip
+    mode: str = "socratic"     # socratic | explain
+
+
+class StudyResumeRequest(BaseModel):
+    session_id: str
+    decision: bool | list[str | dict] | dict = True
 
 
 class ResumeRequest(BaseModel):
@@ -94,6 +129,39 @@ def ask_sync(request: QuestionRequest):
         return {"status": "interrupted", "thread_id": result["thread_id"], "interrupt": result["interrupt"]}
     keys = ("answer", "sources", "cited", "strategy", "standalone_question", "route", "trace")
     return {"status": "done", **{k: result.get(k) for k in keys}}
+
+
+@app.post("/study")
+def study(request: StudyRequest):
+    return ndjson(lambda: get_study().stream(request.message, learner_id=request.learner_id,
+                                             session_id=request.session_id, action=request.action, mode=request.mode))
+
+
+@app.post("/study/resume")
+def study_resume(request: StudyResumeRequest):
+    return ndjson(lambda: get_study().stream(None, session_id=request.session_id, resume=request.decision))
+
+
+@app.post("/study/sync")
+def study_sync(request: StudyRequest):
+    r = get_study().invoke(request.message, learner_id=request.learner_id, session_id=request.session_id,
+                           action=request.action, mode=request.mode)
+    if r["status"] == "interrupted":
+        return r
+    keys = ("agent", "reply", "sources", "cited", "current_item", "grade", "trace")
+    return {"status": "done", "session_id": r["session_id"], **{k: r.get(k) for k in keys}}
+
+
+@app.get("/learner/{learner_id}")
+def learner(learner_id: str):
+    return get_study().learner.summary(learner_id)
+
+
+@app.get("/quiz/items")
+def quiz_items(status: str = "approved"):
+    if status not in ("approved", "pending", "rejected"):
+        raise HTTPException(status_code=400, detail="status must be approved, pending or rejected")
+    return {"items": get_study().learner.items(status=status)}
 
 
 @app.post("/upload")

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -158,6 +159,10 @@ export default function Home() {
           <h1 className="text-lg font-medium">RAG Study Companion</h1>
           <p className="text-sm text-gray-400">Ask questions about your study materials</p>
         </div>
+        <div className="flex items-center gap-3">
+        <Link href="/study" className="bg-blue-700 hover:bg-blue-600 text-sm px-4 py-2 rounded-lg transition">
+          Study mode
+        </Link>
         <label className="cursor-pointer bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg transition">
           {uploading ? "Uploading..." : "Upload PDF"}
           <input
@@ -168,6 +173,7 @@ export default function Home() {
             disabled={uploading}
           />
         </label>
+        </div>
       </div>
 
       {/* Messages */}
