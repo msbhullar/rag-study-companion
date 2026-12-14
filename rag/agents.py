@@ -171,6 +171,26 @@ def grade_answer(item: dict, answer: str, llm) -> dict:
             "missing": [str(m) for m in missing][:5], "grader": "llm"}
 
 
+def review_band(spec: str | None = None) -> tuple[float, ...]:
+    """GRADE_REVIEW_BAND, e.g. "0.5,0.75": grades with these scores always go to a person."""
+    import os
+
+    spec = os.getenv("GRADE_REVIEW_BAND", "0.5,0.75") if spec is None else spec
+    return tuple(float(x) for x in spec.split(",") if x.strip())
+
+
+def needs_review(grade: dict, min_confidence: float = 0.7, band: tuple[float, ...] = (0.5, 0.75)) -> bool:
+    """A grade goes to a person when the model is unsure, or when it is a partial-credit call.
+
+    The evaluation showed the model almost never reports low confidence, even on the grades it gets
+    wrong; its mistakes cluster on partial credit (0.5, 0.75), which is also the score range where
+    SM-2 decides between "passed" and "start over". So both signals are used.
+    """
+    if grade.get("grader") == "rule":
+        return False
+    return grade["confidence"] < min_confidence or grade["score"] in band
+
+
 # ---------------------------------------------------------------- helpers
 
 def match_concept(concepts: list[str], text: str) -> str | None:

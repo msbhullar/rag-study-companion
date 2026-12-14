@@ -209,3 +209,20 @@ def test_history_carries_over(store):
     s.invoke("What does an activation function do?", session_id="s10")
     r = s.invoke("What does an activation function do?", session_id="s10")
     assert [m["role"] for m in r["history"]] == ["user", "assistant", "user", "assistant"]
+
+
+def test_confident_partial_credit_still_goes_to_a_person(store):
+    s = session(store, [items_json("Why ReLU?"), grade_json(0.75, 0.95, "Nearly.")])
+    s.invoke("quiz me on activation functions", session_id="s11")
+    paused = s.invoke("it adds non-linearity mostly", session_id="s11")
+    assert paused["status"] == "interrupted" and paused["interrupt"]["proposed"]["score"] == 0.75
+
+
+def test_needs_review_rules():
+    from rag.agents import needs_review, review_band
+
+    assert needs_review({"score": 1.0, "confidence": 0.5, "grader": "llm"})
+    assert needs_review({"score": 0.5, "confidence": 0.99, "grader": "llm"})
+    assert not needs_review({"score": 0.0, "confidence": 0.9, "grader": "llm"})
+    assert not needs_review({"score": 0.0, "confidence": 1.0, "grader": "rule"})
+    assert not needs_review({"score": 0.5, "confidence": 0.9, "grader": "llm"}, band=review_band(""))

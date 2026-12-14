@@ -1,0 +1,4447 @@
+{
+  "config": {
+    "n_questions": 54,
+    "llm": "gpt-5.6-terra",
+    "judge": "gpt-5.6-terra",
+    "grade_confidence": 0.7,
+    "date": "2026-12-14T14:36:42",
+    "retrieval_grader": "llm"
+  },
+  "grader": {
+    "answers graded": 266,
+    "agreement (within 0.25 of label)": 0.9624060150375939,
+    "mean absolute error": 0.05733082706766917,
+    "low confidence (< 0.7)": 0.0,
+    "sent to a person (low confidence or score in [0.5, 0.75])": 0.19172932330827067,
+    "agreement on grades accepted automatically": 0.9813953488372092,
+    "agreement on grades sent to a person": 0.8823529411764706,
+    "model errors caught by escalation": 0.6,
+    "errors": 0
+  },
+  "grader_details": [
+    {
+      "id": "q003",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q003",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q003",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q003",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q003",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q010",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q010",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q010",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q010",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q010",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q012",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q012",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q012",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.5,
+      "confidence": 0.9,
+      "agree": 0.0,
+      "abs_err": 0.5,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q012",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q012",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q013",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q013",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.9,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q013",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q013",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q013",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q015",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q015",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q015",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q015",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q015",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q017",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q017",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q017",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q017",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q017",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q020",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q020",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q020",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q020",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q020",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q023",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q023",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.9,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q023",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.9,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q023",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q023",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q024",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q024",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q024",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q024",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q024",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q025",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q025",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.0,
+      "confidence": 0.98,
+      "agree": 0.0,
+      "abs_err": 0.5,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q025",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q025",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q025",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q027",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q027",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q027",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q027",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q027",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q030",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q030",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q030",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q030",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q030",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q031",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q031",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q031",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 1.0,
+      "confidence": 0.98,
+      "agree": 0.0,
+      "abs_err": 1.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q031",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q031",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q032",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q032",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q032",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q032",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q032",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q035",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q035",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q035",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q035",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q035",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q038",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q038",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q038",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q038",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q040",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q040",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q040",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q040",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q040",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q044",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q044",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q044",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q044",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q044",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q048",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q048",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q048",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.75,
+      "confidence": 0.93,
+      "agree": 0.0,
+      "abs_err": 0.75,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q048",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q048",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q049",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q049",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q049",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q049",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q049",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q050",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q050",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q050",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q050",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q050",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q053",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q053",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q053",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q053",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q053",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q056",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q056",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q056",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.5,
+      "confidence": 0.9,
+      "agree": 0.0,
+      "abs_err": 0.5,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q056",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q056",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q058",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q058",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q058",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.93,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q058",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q058",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q059",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q059",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.94,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q059",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q059",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q059",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q061",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q061",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q061",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.5,
+      "confidence": 0.9,
+      "agree": 0.0,
+      "abs_err": 0.5,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q061",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q061",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q062",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q062",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.97,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q062",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q062",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q062",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q071",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q071",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q071",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q071",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q071",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q073",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q073",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q073",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.5,
+      "confidence": 0.9,
+      "agree": 0.0,
+      "abs_err": 0.5,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q073",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q073",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q074",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q074",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.94,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q074",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q074",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q074",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q075",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q075",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 0.0,
+      "abs_err": 0.5,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q075",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q075",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q075",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q080",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q080",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q080",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q080",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q080",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q082",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q082",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q082",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.9,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q082",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q082",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.9,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q085",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q085",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 0.0,
+      "abs_err": 0.5,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q085",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q085",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q085",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q086",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q086",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q086",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.94,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q086",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q086",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q088",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q088",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.96,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q088",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q088",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q088",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q090",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q090",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q090",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q090",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q090",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q091",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q091",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q091",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.5,
+      "confidence": 0.93,
+      "agree": 0.0,
+      "abs_err": 0.5,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q091",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q091",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q094",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q094",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.97,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q094",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q094",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q094",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q096",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q096",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q096",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q096",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q097",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q097",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.93,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q097",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q097",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q097",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q098",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q098",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.9,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q098",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q098",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q098",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q102",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q102",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q102",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q102",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q102",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q103",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q103",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q103",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.94,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q103",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q103",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q104",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q104",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q104",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.25,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q104",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q106",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q106",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q106",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q106",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q106",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q107",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q107",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q107",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q107",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q110",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q110",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q110",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q110",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q110",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q111",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q111",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.75,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.25,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q111",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q111",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q111",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q114",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q114",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q114",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q114",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q114",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q120",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q120",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.96,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q120",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q120",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q120",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q121",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q121",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.96,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q121",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q121",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q121",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q124",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q124",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.98,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q124",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q124",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q124",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q125",
+      "kind": "correct",
+      "label": 1.0,
+      "score": 1.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q125",
+      "kind": "partial",
+      "label": 0.5,
+      "score": 0.5,
+      "confidence": 0.95,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 1.0
+    },
+    {
+      "id": "q125",
+      "kind": "near miss",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q125",
+      "kind": "wrong",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 1.0,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    },
+    {
+      "id": "q125",
+      "kind": "vague",
+      "label": 0.0,
+      "score": 0.0,
+      "confidence": 0.99,
+      "agree": 1.0,
+      "abs_err": 0.0,
+      "low_confidence": 0.0,
+      "escalated": 0.0
+    }
+  ],
+  "quiz": {
+    "topics": 15,
+    "topics with no items (notes did not cover it)": 0.0,
+    "items per topic": 3.0,
+    "groundedness (reference answer supported by its passage)": 1.0,
+    "self-consistency (grader gives the reference full marks)": 1.0,
+    "duplicate questions": 0,
+    "errors": 0
+  },
+  "quiz_details": [
+    {
+      "id": "q003",
+      "route": "notes",
+      "items": [
+        {
+          "question": "What are the two main items on today\u2019s Module 6 agenda?",
+          "reference_answer": "Today\u2019s agenda includes Module 6 tasks and an explanation about Module 6.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "What two tasks must students submit for Module 6?",
+          "reference_answer": "Students must submit the Module 6 Graded Quiz and the Key Techniques for Deep Learning Mini-Assignment.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "When must the Module 6 tasks be submitted?",
+          "reference_answer": "The tasks must be submitted by Sunday, April 26 at 11:59 pm.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q010",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How does a shallow model make predictions from input data?",
+          "reference_answer": "A shallow model makes predictions using a very small number of transformations on the input data, often just one layer of weights and bias. Its basic structure is input to a linear function to output.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why do shallow models struggle with problems such as recognizing handwritten digits or identifying cancer from X-rays?",
+          "reference_answer": "These problems involve high-dimensional, nonlinear relationships. Shallow models cannot capture these complex relationships well.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why can logistic regression be considered a shallow model?",
+          "reference_answer": "Logistic regression creates a decision boundary using a sigmoid function, but the boundary is still linear. It therefore uses only a simple transformation rather than modeling complex layered patterns.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q012",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How do layers of neurons allow a neural network to represent complex patterns?",
+          "reference_answer": "Each neuron performs a simple computation, and together the layers can represent incredibly complex patterns. Each layer computes a weighted sum, adds a bias, applies an activation function, and passes its result to the next layer.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why are neural networks useful for problems such as recognizing handwritten digits or identifying cancer from X-rays?",
+          "reference_answer": "These problems involve high-dimensional, nonlinear relationships that shallow models cannot capture well. Neural networks can model these complex relationships using multiple layers and nonlinear activation functions.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "What is a neural network, and what are its basic components?",
+          "reference_answer": "A neural network is a computational model inspired by the human brain. It is made up of layers of units called neurons.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q013",
+      "route": "notes",
+      "items": [
+        {
+          "question": "What four operations does each neural-network layer perform before sending information onward?",
+          "reference_answer": "Each layer computes a weighted sum, adds a bias, applies an activation function, and passes the result to the next layer.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How does a layer transform its input before passing a result to the next layer?",
+          "reference_answer": "It computes a weighted sum, adds a bias, applies an activation function, and then passes the result to the next layer.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why is an activation function included in the sequence of operations performed by each layer?",
+          "reference_answer": "Each layer applies an activation function after computing a weighted sum and adding a bias, before passing its result to the next layer.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q015",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How does stacking multiple layers help a neural network model relationships that shallow models cannot handle?",
+          "reference_answer": "Stacking layers creates multiple transformations of the input through hidden layers. Combined with non-linear activation functions, this lets the network model complex, high-dimensional relationships.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why would adding many layers without non-linear activation functions still fail to model complex patterns?",
+          "reference_answer": "Without non-linearity, even a network with many stacked layers remains a linear function of its input. Activation functions introduce the non-linearity needed to learn complex relationships.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How do the simple computations performed by individual neurons contribute to a neural network's ability to represent complex patterns?",
+          "reference_answer": "Each neuron computes a weighted sum, adds a bias, applies an activation function, and passes its result onward. Together across layers, these simple computations can represent incredibly complex patterns.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q017",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How does a perceptron use inputs, weights, and bias to produce an output?",
+          "reference_answer": "It computes a weighted sum of the inputs plus the bias, then applies an activation function. With a step function, it outputs 1 when the sum is at least 0 and 0 otherwise.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why is the step activation function described as a switch in a simple perceptron?",
+          "reference_answer": "It makes a binary decision based on the computed sum. The output is either yes or no, or equivalently 1 or 0.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why does a single perceptron fail to solve XOR?",
+          "reference_answer": "A perceptron can only solve linearly separable problems, where classes can be separated by a straight line or hyperplane. XOR is not linearly separable.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q020",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How does the worked example produce a weighted sum of 0.7?",
+          "reference_answer": "It multiplies each input by its corresponding weight and adds the bias: (1\u00d70.6) + (0\u00d7-0.4) + (1\u00d70.3) + (-0.2) = 0.7.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why does the perceptron output 1 in the worked example?",
+          "reference_answer": "The weighted sum is z = 0.7, which is greater than or equal to 0. The step activation function therefore outputs y = 1.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How does the bias affect the perceptron's weighted sum in the example?",
+          "reference_answer": "The bias is -0.2, so it is added to the input-weight products and lowers the sum. After including it, the weighted sum is 0.7.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q023",
+      "route": "notes",
+      "items": [
+        {
+          "question": "What is a Multi-Layer Perceptron, and how are its neurons organized?",
+          "reference_answer": "An MLP is a stack of perceptrons. It has multiple layers of neurons connected in sequence.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why do MLPs need activation functions that add non-linearity?",
+          "reference_answer": "Non-linearity enables an MLP to learn non-linear relationships between inputs and outputs. Without it, even many stacked layers still produce a linear function of the input.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why are multiple layers needed instead of a single perceptron for some problems?",
+          "reference_answer": "A single perceptron can only solve linearly separable problems, such as AND and OR. It fails on XOR, so additional layers are needed to go beyond linear separability.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q024",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How is the activation function used in a simple perceptron?",
+          "reference_answer": "In a simple perceptron, an activation function such as a step function makes a binary decision. It acts like a switch that outputs either 0 or 1.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why do MLPs need activation functions beyond binary decisions?",
+          "reference_answer": "In MLPs, activation functions introduce non-linearity, which enables the model to learn non-linear relationships between inputs and outputs. Without non-linearity, stacked layers would still produce a linear function.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How does an activation function's role in an MLP differ from its role in a perceptron?",
+          "reference_answer": "In an MLP, the activation function decides how each neuron responds rather than only making a yes-or-no decision. This allows the network to learn complex patterns.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q025",
+      "route": "notes",
+      "items": [
+        {
+          "question": "What happens to the output if you stack 10 layers without non-linearity?",
+          "reference_answer": "The output is still a linear function of the input. Stacking layers alone does not enable non-linear relationships.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why are activation functions needed in multi-layer perceptrons?",
+          "reference_answer": "They introduce non-linearity, which enables the model to learn non-linear relationships between input and output. This allows neural networks to learn complex patterns.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How do multiple layers and non-linear activation functions help a neural network model relationships that shallow models cannot?",
+          "reference_answer": "They give the network the ability to model complex, high-dimensional relationships. Each layer computes a weighted sum, adds a bias, applies an activation function, and passes the result onward.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q027",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How does ReLU transform negative and positive input values?",
+          "reference_answer": "ReLU outputs 0 when x is negative and outputs x when x is positive. It keeps positive signals and shuts off negative ones.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why is ReLU useful in a multi-layer perceptron?",
+          "reference_answer": "ReLU is an activation function that introduces non-linearity. This enables the model to learn non-linear relationships and complex patterns.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How does ReLU differ from the step function used in a simple perceptron?",
+          "reference_answer": "A step function is used to make a binary 0-or-1 decision. ReLU instead passes positive values through while setting negative values to 0, helping MLPs learn non-linear relationships.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q030",
+      "route": "notes",
+      "items": [
+        {
+          "question": "Why are activation functions necessary for a multilayer neural network to learn complex patterns such as images, language, and physics?",
+          "reference_answer": "Activation functions introduce non-linearity, which allows the network to learn non-linear relationships between inputs and outputs. Without non-linearity, stacking layers would still produce only a linear function.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How do activation functions make adding layers to an MLP more useful for learning complex data?",
+          "reference_answer": "They enable each layer to model non-linear relationships. Without activation-function non-linearity, even many stacked layers remain equivalent to a linear function of the input.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why is a basic perceptron limited when learning data that cannot be separated by a straight linear boundary?",
+          "reference_answer": "A perceptron has the limitation that it can handle only linearly separable data. Its step activation function makes a binary decision from the weighted sum.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q031",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How does backpropagation help a neural network learn from an incorrect prediction?",
+          "reference_answer": "It compares the prediction with the actual value, calculates the error using a loss function, and adjusts the weights to reduce that error.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why does backpropagation compute the gradient of the loss with respect to each weight?",
+          "reference_answer": "The gradient shows how each weight should be changed. The network updates weights in the direction that reduces the loss.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How do the forward pass and backward pass work together during neural-network training?",
+          "reference_answer": "The forward pass computes a prediction by sending inputs through the network. The backward pass compares that prediction with the actual value and sends error backward to adjust weights.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q032",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How do neural networks use the error from a prediction to learn?",
+          "reference_answer": "They make a prediction, measure its error using a loss function, and adjust the weights to reduce that error.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How does a neural network produce its final prediction during the forward pass?",
+          "reference_answer": "Inputs move through the network layer by layer. At each layer, the network computes z = w\u1d57x + b and applies an activation function before producing the final prediction.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why are weights updated in the direction of the loss gradient?",
+          "reference_answer": "The gradient shows how the loss changes with each weight. Updating weights in the direction that reduces the loss helps the network make less-wrong predictions.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    },
+    {
+      "id": "q035",
+      "route": "notes",
+      "items": [
+        {
+          "question": "How does a loss function help a neural network learn from a prediction?",
+          "reference_answer": "A loss function measures how wrong the prediction is compared with the actual value. The network uses this error to adjust its weights and reduce the loss.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "Why is the loss function used during the backward pass?",
+          "reference_answer": "During the backward pass, the loss function calculates the error between the prediction and actual value. That error is sent backward to guide weight adjustments.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        },
+        {
+          "question": "How does gradient descent use the loss function to update weights?",
+          "reference_answer": "Gradient descent computes the gradient of the loss with respect to each weight. It updates weights in the direction that reduces the loss.",
+          "grounded": 1.0,
+          "self_consistent": 1.0
+        }
+      ]
+    }
+  ],
+  "tutor": {
+    "faithfulness": {
+      "socratic": 0.9907407407407407,
+      "explain": 0.9560185185185185
+    },
+    "citation rate": {
+      "socratic": 1.0,
+      "explain": 1.0
+    },
+    "ends with a question": {
+      "socratic": 1.0,
+      "explain": 1.0
+    },
+    "gives away the answer (0-1)": {
+      "socratic": 0.5833333333333334,
+      "explain": 0.9722222222222222
+    },
+    "words": {
+      "socratic": 50.05555555555556,
+      "explain": 74.0
+    },
+    "abstained (notes did not cover it)": {
+      "socratic": 0.0,
+      "explain": null
+    },
+    "errors": {
+      "socratic": 0,
+      "explain": null
+    }
+  },
+  "tutor_details": [
+    {
+      "id": "q003",
+      "abstained": false,
+      "socratic": {
+        "reply": "Hint: look at the \u201cToday\u2019s Agenda\u201d slide, then compare it with the next slide that lists the specific Module 6 tasks. [1] What two kinds of required work are named for Module 6?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 33
+      },
+      "explain": {
+        "reply": "Today\u2019s agenda for Module 6 is:\n- Review the tasks in Module 6\n- Explain Module 6 [1]\n\nFor example, it is like a class plan: first discuss what work you need to do, then explain the lesson. What are the two agenda items?",
+        "faithfulness": 0.6666666666666666,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 44
+      }
+    },
+    {
+      "id": "q010",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of a model that makes its prediction after only one simple transformation of the input, such as a linear function followed by an output; the notes contrast this with networks that stack layers. [1] What limitation might such a one-step model have when the data follows a curved or complicated pattern?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 52
+      },
+      "explain": {
+        "reply": "A shallow model makes a prediction using only a very small number of steps on the input, often just one layer of weights and bias:  \n\n**Input \u2192 linear function \u2192 output** [1]\n\nFor example, a simple model might predict a house price directly from its size and number of bedrooms. It works best when the pattern is close to a straight line. [1]\n\nDid you understand that a shallow model has few transformation layers?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 74
+      }
+    },
+    {
+      "id": "q012",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of recognizing a handwritten digit: several simple units can work together to notice different parts of its shape, rather than relying on one straight-line rule. [1]  \nWhat do the layers of units do to the input as it moves toward a prediction?",
+        "faithfulness": 0.5,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.25,
+        "words": 43
+      },
+      "explain": {
+        "reply": "A neural network is a machine-learning model made of layers of simple units called **neurons**. Each neuron combines inputs using weights and a bias, then applies an activation function before passing its result onward. [1]\n\nTogether, many layers can learn complex patterns, such as recognizing handwritten numbers or finding cancer in X-rays. [1]\n\nThink of it like a team: each person does one small task, and the team combines those results to make a final decision.\n\nWhat are the three main parts of a neural network\u2019s layer structure?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.75,
+        "words": 88
+      }
+    },
+    {
+      "id": "q013",
+      "abstained": false,
+      "socratic": {
+        "reply": "Look at the bullet list under \u201cEach layer\u201d in the notes; it gives the four actions in order. [1] What happens to the weighted sum before the layer passes its result onward?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 32
+      },
+      "explain": {
+        "reply": "Each layer:\n1. Computes a weighted sum  \n2. Adds a bias  \n3. Applies an activation function  \n4. Passes the result to the next layer [1]\n\nFor example, like a checkpoint: it combines information, adjusts it, decides how to respond, then sends that response onward.\n\nWhat does a layer do after applying its activation function?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 54
+      }
+    },
+    {
+      "id": "q015",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about what happens when the network stacks layers and uses activations that are not purely linear; the notes say this is the key difference from simply adding more linear computations. [1][2] What specific property do those activation functions add that lets the network represent more complex patterns?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 48
+      },
+      "explain": {
+        "reply": "Stacking multiple layers and using non-linear activation functions gives a neural network this ability. The layers combine simple computations, while the non-linearity lets the network learn complex patterns instead of only linear ones. [1][2]\n\nFor example, this helps a network learn complicated patterns in images or language. [2]\n\nWhat are the two things that make these complex relationships possible?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 59
+      }
+    },
+    {
+      "id": "q017",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of a perceptron as a simple decision switch: it combines inputs using weights and a bias, then uses a step function to choose either 0 or 1\u2014for example, the notes show it outputting 1 when its combined value is at least 0 [1]. What are the two kinds of values it combines with the inputs before making that 0-or-1 decision?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 61
+      },
+      "explain": {
+        "reply": "A perceptron is a simple model that takes inputs, multiplies them by weights, adds a bias, and then makes a decision. It uses a step function: if the total is 0 or more, it outputs 1; otherwise it outputs 0. [1]\n\nThink of it like a light switch: based on the inputs, it decides \u201con\u201d (1) or \u201coff\u201d (0). [1]\n\nCan a perceptron output either 0 or 1?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 68
+      }
+    },
+    {
+      "id": "q020",
+      "abstained": false,
+      "socratic": {
+        "reply": "Look at the weighted sum in the example: it adds the input\u2013weight products and the bias, giving \\(z = 0.7\\). The step function\u2019s rule here depends on whether that value is at least zero [1]. What output does the step function produce when \\(z \\ge 0\\)?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 46
+      },
+      "explain": {
+        "reply": "The perceptron outputs **1**. Its weighted sum is \\(z = 0.7\\). Because \\(z \\ge 0\\), the step activation function returns 1. Think of it like a switch: a non-negative total turns it on. [1]\n\nWhat output would it give if the weighted sum were below 0?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 46
+      }
+    },
+    {
+      "id": "q023",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of a single perceptron as one simple yes/no switch; an MLP puts several of these switches in connected layers so they can handle patterns a single one cannot. The notes describe it as a stack of perceptrons connected in sequence [1].  \n\nWhat does stacking layers let the network learn that one perceptron cannot?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 54
+      },
+      "explain": {
+        "reply": "A Multi-Layer Perceptron (MLP) is a stack of perceptrons: multiple layers of connected neurons working in sequence. [1]\n\nIt uses activation functions so it can learn non-linear patterns that one perceptron cannot solve, such as XOR. [1] Think of it like using several decision-making steps instead of just one switch.\n\nCan an MLP learn patterns that a single perceptron cannot?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 60
+      }
+    },
+    {
+      "id": "q024",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of the perceptron\u2019s activation as a simple on/off light switch: it turns a weighted sum into 0 or 1 [1]. In an MLP, what new kind of pattern do the notes say activation functions help the network learn?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 39
+      },
+      "explain": {
+        "reply": "In a single perceptron, the activation function is mainly a switch: it turns the weighted sum into a binary answer, 0 or 1. For example, if the sum is at least 0, the step function outputs 1. [1]\n\nIn an MLP, activation functions do more than make yes/no choices. They add non-linearity, so stacked layers can learn more complex patterns that cannot be separated by a straight line, such as XOR, images, or language patterns. [1]\n\nEveryday example: a perceptron is like a simple light switch; an MLP\u2019s activations are like adjustable controls that help combine many signals in more complex ways.\n\nWhat does adding non-linearity allow an MLP to learn?",
+        "faithfulness": 0.875,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 111
+      }
+    },
+    {
+      "id": "q025",
+      "abstained": false,
+      "socratic": {
+        "reply": "Even with 10 layers, the network\u2019s output remains a linear function of the input, so it cannot learn genuinely complex curved patterns. [1]  \nWhat kind of relationship\u2014linear or non-linear\u2014would the network still be able to model after those layers?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 39
+      },
+      "explain": {
+        "reply": "Even with 10 layers, the network is still only a **linear function** of the input. It cannot learn complex patterns. Non-linear activation functions are needed to make stacked layers more powerful. [1]\n\nFor example, stacking many straight-line rules still gives you a straight-line rule.\n\nWhat lets a neural network learn complex patterns?",
+        "faithfulness": 0.5,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 52
+      }
+    },
+    {
+      "id": "q027",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of a gate that blocks negative signals but lets positive signals continue: one common activation function behaves that way. Look at the rule for inputs below zero versus above zero in the notes. [4]  \n\nWhat output would this function give for \\(x=-2\\), and what would it give for \\(x=3\\)?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.25,
+        "words": 50
+      },
+      "explain": {
+        "reply": "ReLU (Rectified Linear Unit) is an activation function used in neural networks. It outputs **0 for negative inputs** and keeps **positive inputs unchanged**: if \\(x<0\\), output is 0; if \\(x>0\\), output is \\(x\\). [4]\n\nThink of it like a gate: negative signals are blocked, while positive signals pass through.\n\nIf the input is 5, what does ReLU output?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 58
+      }
+    },
+    {
+      "id": "q030",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about what the notes say happens if you stack many layers but do not add non-linearity: the overall result is still only linear [1]. A curved or more flexible relationship is needed for complex patterns rather than a simple straight-line decision.  \n\nWhat limitation would the network still have without activation functions, even with many layers?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 56
+      },
+      "explain": {
+        "reply": "Activation functions add **non-linearity** to a neural network. This lets it learn complex relationships instead of only simple straight-line patterns. Images, language, and physics have complex patterns, so the network needs this non-linearity to learn them [1].\n\nWithout activation functions, even many stacked layers would still act like one linear function, so they could not learn those complex patterns [1]. For example, recognizing a cat in a photo needs the model to combine many details\u2014edges, shapes, and colors\u2014not just make one simple yes/no split.\n\nWhat would happen if a network had many layers but no non-linear activation functions?",
+        "faithfulness": 0.8333333333333334,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 98
+      }
+    },
+    {
+      "id": "q031",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of it as the network looking back at a mistake after making a prediction: it first compares the prediction with the real value to measure the error [1]. What do you think the network does with that error as it moves from the output layer toward earlier layers?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 49
+      },
+      "explain": {
+        "reply": "Backpropagation is how a neural network learns from its mistakes. It:\n\n1. Makes a prediction.\n2. Measures how wrong it was using a loss.\n3. Sends that error backward through the network.\n4. Adjusts each weight a little to reduce future error. [1]\n\nIt is like correcting answers after a quiz: if an answer was wrong, you change your approach slightly so you do better next time.\n\nWhat does the network adjust to reduce its error?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 76
+      }
+    },
+    {
+      "id": "q032",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the training process: the network first makes a prediction, then measures how far that prediction is from the correct result using a loss function [3]. What happens to the weights after the loss has been measured?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 38
+      },
+      "explain": {
+        "reply": "1. **Make a prediction:** inputs pass through layers of neurons to produce an output. Each layer uses weights, a bias, and an activation function. [1]\n\n2. **Measure the error:** the network uses a **loss function** to see how wrong its prediction was. [3]\n\n3. **Adjust the weights:** backpropagation computes how each weight affected the error, then changes the weights to reduce the loss. Like correcting your aim after missing a basketball shot. [3]\n\nWhat does the loss function tell the network?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 81
+      }
+    },
+    {
+      "id": "q035",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of a prediction being compared with the correct answer: the loss is the number that tells how far off that prediction was, such as Mean Squared Error in a regression task. [1]  \n\nWhat does the network try to do to this number while training?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 45
+      },
+      "explain": {
+        "reply": "A loss function measures how wrong a neural network\u2019s prediction is. The network uses this number to adjust its weights so future predictions have less error. For example, if a model predicts a house price far from the real price, the loss is larger. [1]\n\nWhat does the network try to do with the loss: increase it or minimize it?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 60
+      }
+    },
+    {
+      "id": "q038",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of it as a method that lets an LLM look up relevant parts of your own documents before it responds, rather than relying only on its training. The acronym\u2019s full wording appears at the start of the notes. [1]  \n\nWhat three words in [1] expand the letters R-A-G?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 49
+      },
+      "explain": {
+        "reply": "RAG stands for **Retrieval-Augmented Generation**. It means a system first finds relevant information in documents, then gives that information to an AI model to help it answer. For example, it can look up your class notes before answering a question about them. [1]\n\nWhat are the two main steps RAG does before giving an answer?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 55
+      }
+    },
+    {
+      "id": "q040",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about whether a general LLM has access to the specific words in your personal lecture notes, rather than only its past training. The notes say RAG searches your own documents and supplies relevant parts as context first [1]. What problem could occur if ChatGPT answers about a note it has never been given?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 54
+      },
+      "explain": {
+        "reply": "ChatGPT does not know what your specific lecture notes say. It answers from its general training, which may be incomplete or wrong for your course. [1]\n\nA RAG system searches your uploaded notes, finds the relevant parts, and gives them to the AI before it answers. This makes answers more specific and reduces made-up information. [1][2]\n\nFor example, instead of guessing what your teacher said about photosynthesis, it can use the exact section from your notes.\n\nWhat does RAG give the AI before it creates an answer?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 87
+      }
+    },
+    {
+      "id": "q044",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about a long textbook chapter versus the limited amount of text an LLM can read at one time. The notes say the document is broken into smaller pieces so the system can search for and retrieve the pieces related to a question instead of sending the whole document [1]. What problem would occur if the system tried to give the LLM an entire 10,000-word chapter for every question?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.75,
+        "words": 69
+      },
+      "explain": {
+        "reply": "Chunking breaks a large document into smaller pieces because an LLM cannot read a whole long chapter at once. It lets the system store and search each piece, then send only the pieces related to the question. [1]\n\nFor example, instead of giving the LLM an entire textbook, it finds and gives it only the few paragraphs about the topic you asked about. [1]\n\nWhat problem would happen if we sent a whole long chapter to the LLM at once?",
+        "faithfulness": 0.6666666666666666,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 80
+      }
+    },
+    {
+      "id": "q048",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the trade-off between keeping enough of one idea together and keeping each piece focused for searching. The notes say that very large chunks can make a search representation too general, which reduces retrieval precision. [1] What problem might happen if a chunk included several unrelated concepts instead of one main explanation?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 53
+      },
+      "explain": {
+        "reply": "A chunk size of 512 tokens is chosen because it is large enough to hold a complete idea or explanation, but small enough to stay specific during search. It is about 300\u2013400 words. Smaller chunks can lose important context; larger chunks can become too general and make it harder to find the best match\u2014like searching for one fact in a whole chapter instead of a short section. [1]\n\nWhat problem might happen if chunks are too small?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 77
+      }
+    },
+    {
+      "id": "q049",
+      "abstained": false,
+      "socratic": {
+        "reply": "Very small chunks can miss the surrounding context, while very large chunks can become less specific during retrieval [1]. Think of looking up a fact: what might happen if your \u201cnote card\u201d contains only part of a sentence versus several whole pages? [1]",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 43
+      },
+      "explain": {
+        "reply": "Very small chunks can miss important surrounding context because they are too granular. Very large chunks become too general, so retrieval is less precise. For example, searching for one recipe step works better with a short recipe section than with an entire cookbook page. [1]\n\nWhat problem could happen if a chunk is too small?",
+        "faithfulness": 0.6666666666666666,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 55
+      }
+    },
+    {
+      "id": "q050",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about what could happen if one sentence begins at the end of one chunk but finishes in the next: neither chunk would contain the full idea. The notes say overlap lets consecutive chunks share boundary tokens so a concept crossing that boundary can still appear complete in a retrieved chunk [2]. What problem would a 50-token overlap prevent when retrieving information?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 62
+      },
+      "explain": {
+        "reply": "Chunk overlap makes neighboring chunks share some text at their boundary. This keeps an idea or sentence from being split into two incomplete pieces. For example, if one chunk ends with \u201cThe key advantage is\u2026\u201d and the next starts with the explanation, overlap lets one chunk contain the full idea. A 50-token overlap is enough to cover a bridging sentence without duplicating too much text. [1][2]\n\nWhat problem could happen if chunks had no overlap?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 75
+      }
+    },
+    {
+      "id": "q053",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of an embedding as a numeric \u201clocation\u201d for a piece of text: text with similar meanings ends up with nearby locations, even if it uses different words. For example, a question about sigmoid can be close to text about activation functions [1]. What does the computer compare\u2014the original words, or the lists of numbers\u2014to find similar text?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.75,
+        "words": 58
+      },
+      "explain": {
+        "reply": "An embedding turns a piece of text into a list of numbers that represents its meaning. Texts with similar meanings get number lists that are close together, so a computer can find related information even when the wording differs. For example, \u201cWhat does sigmoid do?\u201d can match text about \u201cactivation functions\u201d [1].\n\nWhat happens to the number lists for two texts with similar meanings?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 64
+      }
+    },
+    {
+      "id": "q056",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the contrast in the notes between a smaller model and a larger one: \u201cMiniLM\u201d signals that it was distilled from a larger model, helping it run quickly even without a GPU. [1]  \nWhat trade-off does being smaller seem designed to improve?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 43
+      },
+      "explain": {
+        "reply": "\u201cMiniLM\u201d indicates the model is a smaller, distilled version of a larger model. This makes it fast enough to run locally without a GPU while still giving good-quality embeddings. Think of it like a compact car: smaller and efficient, but still useful for everyday travel. [1]\n\nWhat is one benefit of MiniLM being smaller?",
+        "faithfulness": 0.6666666666666666,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 54
+      }
+    },
+    {
+      "id": "q058",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the study companion\u2019s practical needs: it may ingest many documents, so repeated per-call costs can add up. The notes also contrast the vector sizes and mention a small trade-off in retrieval quality or embedding speed. [1][2] What benefit of running the HuggingFace model locally seems most important for this system?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 52
+      },
+      "explain": {
+        "reply": "HuggingFace embeddings are used because they run locally and are free. They create smaller 384-number vectors, which are faster to store and search. OpenAI embeddings cost money per API call and use larger 1536-number vectors. For finding relevant study-document text, the quality difference is small enough to accept. [1][2]\n\nIt is like using a free calculator you own instead of paying each time you use an online calculator.\n\nWhat is one cost advantage of HuggingFace embeddings?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 76
+      }
+    },
+    {
+      "id": "q059",
+      "abstained": false,
+      "socratic": {
+        "reply": "The notes contrast the local model\u2019s lower cost and local operation with one limitation: it can be slightly slower to create embeddings than an API model. [1] What other trade-off do the notes mention about handling very subtle differences in meaning? [2]",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 42
+      },
+      "explain": {
+        "reply": "The local HuggingFace embedding model is free and runs on your own computer, but it is slightly slower to create embeddings and can be a little less accurate for very subtle meaning differences. This is acceptable because documents are embedded once when added, not every time someone searches. [1][2]\n\nFor example, it may take a few seconds to process a new document, but searching it later still works well.\n\nWhat are the two main downsides of the local model?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 79
+      }
+    },
+    {
+      "id": "q061",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of pgvector as adding a special \u201cmeaning-number\u201d column to a normal PostgreSQL database, so it can compare chunks of text by how similar their meanings are. It is used as the system\u2019s vector store, alongside standard SQL queries and metadata filtering [1]. What kind of data representation does pgvector store for each text chunk?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.75,
+        "words": 55
+      },
+      "explain": {
+        "reply": "pgvector is an extension for PostgreSQL that lets the database store vectors and search for similar vectors. [1]\n\nIn this system, it stores a vector for each text chunk, along with the original text and details like page number. [1] When you ask a question, it finds chunks with similar meaning. [1][3]\n\nThink of it like a library shelf that can find pages about the same idea, even when they use different words.\n\nWhat does pgvector store to represent the meaning of a text chunk?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 85
+      }
+    },
+    {
+      "id": "q062",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about whether the project needed only vector search, or also ordinary database features such as SQL filtering and relational queries. The notes contrast pgvector\u2019s PostgreSQL setup with Pinecone being cloud-only/costing money and Chroma being file-based rather than production-grade [2]. Which two advantages of keeping vector search inside PostgreSQL would matter most for this project?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 55
+      },
+      "explain": {
+        "reply": "pgvector was chosen because it runs inside PostgreSQL, so one database can do vector search, normal SQL queries, and metadata filtering. It is free, Dockerized, and under the team\u2019s control. [2][3]\n\nPinecone is cloud-only and costs money. Chroma is file-based and not considered production-grade. [2] Think of pgvector as keeping both a book\u2019s text and its \u201cmeaning search\u201d in the same organized filing cabinet.\n\nWhat two kinds of search can pgvector support in the same database?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 76
+      }
+    },
+    {
+      "id": "q071",
+      "abstained": false,
+      "socratic": {
+        "reply": "Look at the \u201cLimitation of basic retrieval\u201d section: fixed-size chunks can sometimes end in the middle of an idea, so the retrieved text may lack needed context [1]. What other issue might arise when two relevant chunks come from the same page but are returned separately?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 46
+      },
+      "explain": {
+        "reply": "Basic retrieval has two main limits:\n\n1. It returns chunks exactly as they were split during ingestion. Because chunks are 512 tokens, a chunk can end in the middle of an idea and miss part of the answer. [1]\n\n2. It treats nearby chunks separately. If two useful chunks come from the same page, it returns them without knowing they are neighbors. [1]\n\nIt is like getting two separate pieces of a paragraph, but not being told they belong together.\n\nWhat might happen if an answer continues into the next chunk?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 91
+      }
+    },
+    {
+      "id": "q073",
+      "abstained": false,
+      "socratic": {
+        "reply": "Start by finding the initial retrieval step: sentence-window retrieval begins with a standard similarity search for matching chunks. [1] What information from each matching chunk tells the system where to look for nearby context?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 34
+      },
+      "explain": {
+        "reply": "Sentence-window retrieval works like this:\n\n1. Find the 4 chunks most similar to the question.  \n2. Check the page number for each matching chunk.  \n3. Search that same page for neighboring chunks.  \n4. Combine the original matching chunk with its neighbors.  \n5. Return the combined text, which has more context. [1]\n\nFor example, if the answer begins at the end of one chunk and continues in the next, this method brings both pieces together.\n\nWhy is adding neighboring chunks useful?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 80
+      }
+    },
+    {
+      "id": "q074",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about what basic retrieval gives you versus what extra context might be needed around it. The notes compare sentence-window retrieval to finding one useful paragraph in a book and also getting the paragraphs immediately around it. [1]  \n\nWhat do those neighboring paragraphs help you understand that the single paragraph might leave out?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 53
+      },
+      "explain": {
+        "reply": "Sentence-window retrieval is like finding one useful paragraph in a book, then also reading the paragraph before and after it. The nearby text may contain the missing definition or example. [1]\n\nWhat extra text does sentence-window retrieval include besides the matching chunk?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 42
+      }
+    },
+    {
+      "id": "q075",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about what the strategy adds after finding each matching chunk: it makes an extra search for neighbors on that chunk\u2019s page, then sends a larger combined context onward [1]. What two costs might increase when a system makes more searches and handles more text?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 45
+      },
+      "explain": {
+        "reply": "Sentence-window retrieval gives better surrounding context, but it makes more database calls\u2014one for each matched chunk\u2014and returns larger amounts of text. This is fine for a small dataset, but can be slower or need optimization for a very large one. It is like reading the paragraphs before and after every useful paragraph in a huge book. [1]\n\nWhat are the two extra costs: more database calls and what else?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 69
+      }
+    },
+    {
+      "id": "q080",
+      "abstained": false,
+      "socratic": {
+        "reply": "For a broad request, relevant information is often spread across several chunks from the same page; seeing them separately can make the context feel disconnected or repetitive. Think of putting pieces of one paragraph back together before asking someone to explain it. [1] What problem might the LLM have if it receives several isolated chunks that repeat or lack their surrounding context?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 62
+      },
+      "explain": {
+        "reply": "Merging chunks helps because a summary question needs the full picture. Separate chunks can be disconnected or repeat the same idea. Merging chunks from the same page rebuilds the page\u2019s structure, so the LLM gets more complete context and can make a better summary. [1]\n\nFor example, instead of seeing three small pieces of an agenda separately, it sees one complete agenda. [1]\n\nWhy might repeated chunks make a summary worse?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 71
+      }
+    },
+    {
+      "id": "q082",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about a traffic director choosing different routes depending on where a car needs to go. The router looks at the question\u2019s pattern or keywords and chooses a retrieval strategy that fits it, such as using sentence-window retrieval for factual questions [1].  \n\nWhat kind of question in the notes would need broad coverage rather than a precise lookup?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 58
+      },
+      "explain": {
+        "reply": "The query router chooses the best retrieval method for each question. For factual questions, it uses sentence-window retrieval for a precise answer with nearby context. For broad questions such as \u201csummarize,\u201d it uses auto-merging retrieval to cover information across multiple pages. It uses keywords in the question to make this choice. [1][2]\n\nExample: \u201cWhat is RAG?\u201d gets the factual strategy; \u201cSummarize the PDF\u201d gets the broad strategy. [1]\n\nWhy might a summary question need a different strategy than a definition question?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 81
+      }
+    },
+    {
+      "id": "q085",
+      "abstained": false,
+      "socratic": {
+        "reply": "The notes contrast the current keyword-based router with a more accurate production approach for classifying question types, especially ambiguous wording [1][3]. What kind of classifier could decide a user\u2019s intent even when the question has none of the router\u2019s expected keywords?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 41
+      },
+      "explain": {
+        "reply": "In production, replace simple keyword matching with an LLM-based query classifier. It would understand the user\u2019s intent more accurately, especially unclear questions. For example, \u201ctell me about module 6\u201d could mean \u201cdefine it\u201d or \u201cgive me a summary,\u201d and the classifier could choose the right retrieval strategy. [1][3]\n\nWhat would an LLM-based classifier improve compared with keyword matching?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 58
+      }
+    },
+    {
+      "id": "q086",
+      "abstained": false,
+      "socratic": {
+        "reply": "Without memory, a follow-up like \u201cWhat are some examples of it?\u201d has no clear meaning because the model cannot see what \u201cit\u201d refers to. The notes say each API call is independent, so the prior question-answer history must be added to the next prompt [1]. What problem would occur if the chatbot received only the follow-up question and not the earlier exchange?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 62
+      },
+      "explain": {
+        "reply": "A RAG chatbot needs conversational memory so it can understand follow-up words like \u201cit\u201d or \u201cthat.\u201d LLM calls do not remember earlier messages on their own. For example, after you ask \u201cWhat is an activation function?\u201d and then ask \u201cWhat are examples of it?\u201d, memory tells the chatbot what \u201cit\u201d means. [1]\n\nThe chatbot keeps recent question-answer pairs and adds them to the next prompt. [1][2]\n\nWhat could happen if the chatbot did not remember your first question?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 78
+      }
+    },
+    {
+      "id": "q088",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the trade-off: each saved question-answer pair uses space in the model\u2019s limited context window, alongside the prompt and retrieved material. The notes say that keeping only three exchanges preserves enough recent conversation while reducing the risk that important content gets cut off. [2]  \n\nWhat problem could happen if the system kept ten previous exchanges instead?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 57
+      },
+      "explain": {
+        "reply": "k=3 was chosen to keep the last 3 question-answer pairs, which is enough to follow the conversation without making the prompt too long. Each pair uses hundreds of tokens, and the model has a 4,096-token limit. Keeping 10 pairs could push out useful retrieved information or cut off the conversation. [1][2]\n\nIt is like carrying only the last three messages of a chat so your backpack does not get too full.\n\nWhat could happen if the system stored 10 previous exchanges?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 81
+      }
+    },
+    {
+      "id": "q090",
+      "abstained": false,
+      "socratic": {
+        "reply": "LangChain\u2019s memory class was deprecated and moved between packages several times, which created dependency trouble; the notes say the manual version used the same concept in only about 15 lines. [2]  \nWhat practical advantage would writing that small memory feature yourself give when a library keeps changing?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 47
+      },
+      "explain": {
+        "reply": "Memory was implemented manually because LangChain\u2019s `ConversationBufferWindowMemory` was deprecated and moved between packages several times. This caused dependency conflicts. Building it manually avoided those problems and showed understanding of how memory works, instead of relying on one library class. [2]\n\nFor example, it is like writing a short list of the last few chat messages yourself rather than using a tool whose location keeps changing.\n\nWhat problem did manual memory help avoid?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 72
+      }
+    },
+    {
+      "id": "q091",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of LCEL as an assembly line: each step passes its result to the next using the `|` symbol, such as sending a question to a retriever and then formatting the returned documents [1]. What does the `| prompt` step do to the context and the original question?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 48
+      },
+      "explain": {
+        "reply": "LCEL means **LangChain Expression Language**. It is a way to connect LangChain steps using the pipe symbol `|`. [1]\n\nFor example, a question can flow through these steps: find relevant documents \u2192 fill a prompt \u2192 ask the language model \u2192 turn its response into plain text. [1]\n\nIt is like an assembly line: each station does one job, then passes the result to the next station.\n\nWhat symbol does LCEL use to connect steps?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 75
+      }
+    },
+    {
+      "id": "q094",
+      "abstained": false,
+      "socratic": {
+        "reply": "LCEL is presented as the current LangChain standard, while RetrievalQA is deprecated. Notice the practical advantages listed after the chain example, especially that LCEL lets you see and change each step more easily. [1]  \nWhich advantage would matter most if you wanted to add a new feature, such as memory or streaming?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 52
+      },
+      "explain": {
+        "reply": "Use LCEL because RetrievalQA is deprecated, meaning it is no longer the recommended approach. [1]\n\nLCEL also makes each step visible\u2014retrieve documents, format them, create the prompt, call the model, and return text. It is easier to extend with features like memory, routing, or streaming, and it supports async work well. [1]\n\nIt is like using a clear recipe with every cooking step shown, instead of an old appliance that hides the steps.\n\nWhat is one benefit of LCEL besides being the current standard?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 84
+      }
+    },
+    {
+      "id": "q096",
+      "abstained": false,
+      "socratic": {
+        "reply": "Look at the endpoint table in the notes: it lists one endpoint for checking whether the service is running, one for asking a question, and one for uploading a PDF. [1]  \nWhat HTTP method and path are used for the health-check endpoint?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 42
+      },
+      "explain": {
+        "reply": "The FastAPI backend exposes:\n\n- `GET /health` \u2014 checks that the backend is running and returns `{status: ok}`.  \n- `POST /ask` \u2014 receives a question, runs the RAG chain, and returns an answer.  \n- `POST /upload` \u2014 receives a PDF, saves it temporarily, and ingests it. [1]\n\nFor example, the frontend sends a question to `/ask`, like asking a helper a question.\n\nWhich endpoint would you use to upload a PDF?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 71
+      }
+    },
+    {
+      "id": "q097",
+      "abstained": false,
+      "socratic": {
+        "reply": "Browsers enforce a same-origin rule, so a frontend and backend on different origins are not automatically allowed to communicate. The notes say the frontend runs at `http://localhost:3000`; look for what the middleware permits that browser rule would otherwise block [1].  \n\nWhat would happen when the frontend tries to call the backend if that permission is missing?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 56
+      },
+      "explain": {
+        "reply": "CORS middleware is needed so the browser allows the Next.js frontend at `http://localhost:3000` to call the FastAPI backend. Without it, the browser blocks those requests because they come from different origins. Think of it like a security guard allowing your frontend app to talk to your backend app. [1]\n\nWhat would happen in the browser if CORS were not configured?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 60
+      }
+    },
+    {
+      "id": "q098",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about handling several users\u2019 questions at the same time: the notes say FastAPI is built for async work, so requests can run without blocking each other [1]. What other built-in FastAPI feature in the passage would help catch incorrect request data?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.25,
+        "words": 42
+      },
+      "explain": {
+        "reply": "FastAPI is preferred because it is built for async Python, so it can handle several requests without blocking each other. It also validates data types automatically and creates API documentation at `/docs`. Flask can work, but it is synchronous by default and has no built-in validation. [1]\n\nExample: if several people ask questions at once, FastAPI can handle them more smoothly.\n\nWhat built-in FastAPI feature helps check that incoming data has the right format?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 74
+      }
+    },
+    {
+      "id": "q102",
+      "abstained": false,
+      "socratic": {
+        "reply": "Notice the examples like `bg-gray-950` and `rounded-2xl`: they let you style an interface directly in the component instead of making separate CSS files. [1]  \nHow might that help a developer build a consistent chat interface more quickly?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 37
+      },
+      "explain": {
+        "reply": "Tailwind CSS uses small utility classes like `bg-gray-950`, `rounded-2xl`, and `flex-1` directly in the interface. This lets developers build the design quickly without separate CSS files. It also helps keep the design consistent and responsive with less code. [1]\n\nFor example, instead of writing a separate rule for a dark, rounded chat bubble, you add utility classes to that bubble.\n\nWhat is one benefit of using Tailwind instead of separate CSS files?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 72
+      }
+    },
+    {
+      "id": "q103",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the repeated ingestion steps: loading PDF pages, splitting them into chunks, and storing embeddings; Dagster turns those into steps that can be watched, scheduled, retried, and connected in a lineage graph [1]. What practical problem would this solve compared with running one ingestion Python script by hand?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 49
+      },
+      "explain": {
+        "reply": "Dagster runs and manages the document-ingestion pipeline. It turns the steps\u2014loading PDF pages, splitting them into chunks, and storing embeddings in pgvector\u2014into trackable assets [1].\n\nIt also shows the pipeline steps visually, records runs and errors, allows retries, and can automatically start ingestion when a new file is uploaded [1][2].\n\nEveryday example: it is like a checklist manager for a factory line that watches each step and tells you if one fails.\n\nWhat are the three ingestion steps Dagster manages here?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 81
+      }
+    },
+    {
+      "id": "q104",
+      "abstained": false,
+      "socratic": {
+        "reply": "Look at the list under \u201cOur three Dagster assets,\u201d where each asset matches one stage of the ingestion flow: loading, splitting, then embedding/storing. [1] Which asset name would you assign to the first stage, where PDF pages are loaded?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 39
+      },
+      "explain": {
+        "reply": "The three Dagster assets are:\n\n1. `raw_documents` \u2014 loads PDF pages.  \n2. `chunked_documents` \u2014 splits the pages into chunks.  \n3. `vector_embeddings` \u2014 turns chunks into embeddings and stores them in pgvector. [1]\n\nFor example, it is like unpacking a book, cutting it into small note cards, then filing those cards so they can be found later.\n\nWhich asset splits the PDF content into chunks?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 64
+      }
+    },
+    {
+      "id": "q106",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the difference between doing a task once by hand and using a system that records each step and can run it again automatically. The notes say Dagster makes pipeline steps observable, schedulable, and retryable, and provides a visual lineage graph plus run history [1].  \n\nWhich of those features would help you most if the document-processing pipeline failed halfway through?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.75,
+        "words": 61
+      },
+      "explain": {
+        "reply": "Dagster makes a pipeline observable and easier to run than a plain script. It gives you:\n\n- A visual graph of each step, such as loading documents \u2192 splitting them \u2192 storing embeddings.\n- Run history, including time, duration, and whether a run succeeded or failed.\n- Event logs and metadata, such as how many chunks were created.\n- Easy re-runs when a step fails.\n- Schedules and sensors to run ingestion automatically when a new file appears. [1]\n\nFor example, instead of manually running a Python file every time you upload a PDF, Dagster can detect the new PDF and run the steps automatically. [1]\n\nWhat feature would help you find out why an ingestion run failed?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 118
+      }
+    },
+    {
+      "id": "q107",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the three separate parts of a RAG response that could be checked: whether it is supported by the retrieved text, whether it answers the user\u2019s question, and whether retrieval found useful text. The metric names are listed together in the evaluation description. [1]  \n\nWhich metric name would you assign to checking whether the retrieved chunks themselves are relevant to the question?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 63
+      },
+      "explain": {
+        "reply": "It measures:\n1. **Faithfulness** \u2014 whether the answer is supported by the retrieved text, rather than made up.\n2. **Answer relevancy** \u2014 whether the answer addresses the user\u2019s question.\n3. **Context precision** \u2014 whether the retrieved text chunks are relevant to the question. [1][2]\n\nFor example, a good answer should use the right notes, stay true to them, and answer what you asked.\n\nWhich metric checks whether the answer made something up?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 72
+      }
+    },
+    {
+      "id": "q110",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think of it like asking a second, impartial reader to review an answer rather than comparing it with a prewritten \u201ccorrect\u201d answer. The notes say this reviewer checks whether an answer is grounded in the retrieved material, among other quality checks. [1] What kind of system could serve as that second reviewer here?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 53
+      },
+      "explain": {
+        "reply": "LLM-as-judge evaluation uses a second LLM to rate the first LLM\u2019s answer. It checks:\n\n- **Faithfulness:** Did the answer stay grounded in the retrieved text, or make something up?\n- **Answer relevancy:** Did it answer the user\u2019s question?\n- **Context precision:** Were the retrieved text chunks actually relevant? [1][2]\n\nIt is like asking a second person to review a student\u2019s answer for accuracy and relevance. It can evaluate open-ended answers without needing a prewritten \u201ccorrect\u201d answer. [1]\n\nWhat are the three things the judge checks?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 85
+      }
+    },
+    {
+      "id": "q111",
+      "abstained": false,
+      "socratic": {
+        "reply": "Look at the compatibility issue described in the \u201cChallenge 2\u201d section: it involves RAGAS importing a component that failed with the project\u2019s Python and LangChain setup. [2]  \nWhat would happen to the rest of the project if they downgraded Python or LangChain just to make RAGAS work?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.5,
+        "words": 47
+      },
+      "explain": {
+        "reply": "RAGAS was not used because it had dependency conflicts with Python 3.13 and newer LangChain versions. In particular, it imported `ChatVertexAI` in a way that failed, even if it was not being used. Downgrading Python or LangChain could break other parts of the project, so the team built the three evaluation metrics themselves instead. [1][2]\n\nIt is like using a tool that does not fit your machine: instead of changing the whole machine, they made a working tool themselves.\n\nWhat was the main conflict: RAGAS with Python 3.13, or Docker with PostgreSQL?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 92
+      }
+    },
+    {
+      "id": "q114",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the difference between keeping database files and settings mixed into your computer versus placing them in a separate, removable box. The notes say Docker makes the setup isolated and reproducible, so others can run the same project setup too. [1] What problem might you avoid if you can remove the whole database environment with one command?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.75,
+        "words": 58
+      },
+      "explain": {
+        "reply": "Docker keeps PostgreSQL isolated from the rest of your computer, so it does not leave behind database services and config files that are hard to remove. You can start it, stop it, or remove it with simple Docker commands. [1]\n\nIt also makes the project reproducible: another person can run the same command and get the same database setup, even if they use a different operating system. [1]\n\nEveryday example: Docker is like using a lunchbox instead of putting food directly in your backpack\u2014everything stays contained and is easy to take out.\n\nWhat is one benefit of keeping PostgreSQL isolated in Docker?",
+        "faithfulness": 0.75,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 102
+      }
+    },
+    {
+      "id": "q120",
+      "abstained": false,
+      "socratic": {
+        "reply": "A useful place to start is the gap between a plain script and a production data workflow: the notes mention tracking runs, failures, and re-running steps through a pipeline tool. [3]  \n\nWhich part of the system would you want to make more reliable first\u2014document ingestion, retrieval, or answer quality\u2014and what production feature from the notes could help it?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.0,
+        "words": 58
+      },
+      "explain": {
+        "reply": "To productionize it, I would add Dagster for reliable data pipelines. It shows each step from documents to embeddings, keeps run history and logs, tracks metadata, allows re-runs after failures, and can automatically ingest new files [3]. The system already uses FastAPI, Docker, and a production-grade pipeline tool, which support a deployable API and repeatable setup [1].\n\nFor example, when a new PDF is added, a scheduler could automatically split it into chunks and update the vector database instead of someone running a script by hand [3].\n\nWhat production feature would help when a document-ingestion run fails?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.25,
+        "words": 97
+      }
+    },
+    {
+      "id": "q121",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about what is gained by keeping vector search in the same PostgreSQL system as the rest of the app\u2019s data, rather than adding a separate service. The interview answer emphasizes combining vector search with relational queries and SQL metadata filtering in one Dockerized, ACID-compliant system [1].  \n\nWhich two practical advantages of that single-system setup would you mention first?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.75,
+        "words": 59
+      },
+      "explain": {
+        "reply": "pgvector was chosen because it runs inside PostgreSQL, so one system can do vector search, normal SQL queries, metadata filtering, and joins with user tables. It is also ACID-compliant, free, Docker-friendly, and under the team\u2019s control. Pinecone is cloud-only and costs money, while Weaviate adds more operational complexity. [1][2]\n\nEveryday example: it is like using one organized toolbox instead of buying separate boxes for each type of tool.\n\nWhat is one advantage of keeping vector search and SQL queries in PostgreSQL?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 81
+      }
+    },
+    {
+      "id": "q124",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about the audience and problem first: the pitch begins by describing a full-stack AI study assistant that lets students upload their own study PDFs and ask questions about them. [1] What benefit does it say this gives students compared with an answer that is not grounded in their material?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 0.75,
+        "words": 50
+      },
+      "explain": {
+        "reply": "The one-minute pitch explains that the project is an AI study assistant where students upload PDF notes or textbook chapters and ask questions about them. It uses RAG to find relevant parts of the uploaded documents before answering, helping it give grounded answers rather than make things up. [1]\n\nFor example, a student could upload biology notes and ask, \u201cWhat is photosynthesis?\u201d The app would use those notes to answer.\n\nWhat kind of files can students upload to the project?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 80
+      }
+    },
+    {
+      "id": "q125",
+      "abstained": false,
+      "socratic": {
+        "reply": "Think about what overlap means: the last part of one chunk is intentionally repeated at the start of the next chunk, so retrieving both can send the same text twice. The notes say this happens with `chunk_overlap=50` and that deduplication removes near-identical chunks to prevent repeated sentences in the context window [1][2].  \nIf two overlapping chunks are both retrieved, what content might they share?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 64
+      },
+      "explain": {
+        "reply": "Chunk overlap repeats some text at the edge of neighboring chunks. With `chunk_overlap=50`, two retrieved chunks may contain the same sentence. If both are sent to the LLM, it sees that sentence more than once, creating duplicate context. Deduplication removes near-identical chunks to prevent this. [1][2]\n\nExample: if one chunk ends with \u201cChunking breaks documents into pieces,\u201d the next chunk may begin with that same sentence.\n\nWhat does overlap repeat between neighboring chunks?",
+        "faithfulness": 1.0,
+        "cited": 1.0,
+        "ends_with_question": 1.0,
+        "giveaway": 1.0,
+        "words": 73
+      }
+    }
+  ],
+  "learner": {
+    "predictors": {
+      "learner model (BKT)": {
+        "brier": 0.16106682942333334,
+        "auc": 0.7942856304255268
+      },
+      "running average": {
+        "brier": 0.2150465730505165,
+        "auc": 0.7544044279795575
+      }
+    },
+    "simulated answers": 3600,
+    "median final SM-2 interval (days)": 14.4,
+    "students with interval >= 6 days at the end": 0.7033333333333334
+  }
+}

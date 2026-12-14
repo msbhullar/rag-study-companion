@@ -148,7 +148,7 @@ START ─► supervisor ───┼─► quiz_generate ─► quiz_review ─�
 * **tutor** gets passages from the corrective-RAG graph (`build_crag_graph(..., with_generation=False)` used as a subgraph) and replies in **Socratic** mode: one cited hint and one guiding question, without handing over the answer. Its level adapts to the student's mastery of the closest concept. **Explain** mode gives a direct, cited explanation. "Hint" on an open quiz question asks the tutor for a hint on that question.
 * **quiz_generate** picks the next question from this session's queue, then a concept that is due for spaced repetition, then new items written from the notes on the requested (or weakest) topic. Each item keeps its reference answer and source passage; items without a valid source or that repeat the bank are dropped.
 * **quiz_review** (human in the loop, `QUIZ_APPROVAL=interrupt`): new items wait for a person to approve, edit or reject them before any student sees them. Approved items go into the quiz bank and come back in reviews.
-* **grade** scores the answer against the reference answer and source passage (0, 0.25, 0.5, 0.75, 1) with a confidence. **grade_review** (`GRADE_REVIEW=interrupt`) sends grades with confidence below `GRADE_CONFIDENCE` (0.7) to a person, who accepts, changes or discards them, so a doubtful grade never changes the learner model on its own.
+* **grade** scores the answer against the reference answer and source passage (0, 0.25, 0.5, 0.75, 1) with a confidence. **grade_review** (`GRADE_REVIEW=interrupt`) sends grades with confidence below `GRADE_CONFIDENCE` (0.7), or a partial-credit score in `GRADE_REVIEW_BAND` (0.5, 0.75), to a person, who accepts, changes or discards them, so a doubtful grade never changes the learner model on its own.
 * **grade_record** updates the learner model (`rag/learner.py`): mastery per concept with Bayesian Knowledge Tracing (partial credit), and the next review date with SM-2 (1 day, 6 days, then interval x ease; a miss restarts it).
 
 Each session is a LangGraph thread with a checkpointer, so the open question, the queue and the chat history carry over between messages and paused runs can be resumed. Generating and reviewing are separate nodes because a resumed node runs again from the start: the model is not called twice when the person answers.
@@ -315,6 +315,42 @@ Grading drops off-topic passages, so precision rises 15% with 6% less text sent 
 | abstained when unanswerable | 1.000 | 1.000 |
 
 With the LLM grader, corrective RAG keeps the same hit rate (0.944) while precision rises from 0.441 to 0.696 with 28% less context, it never sends an answerable question to the fallback (0 / 125), and it flags all 10 unanswerable questions as weak (8 / 10 abstain before generation). Three CRAG answers (q114, q116, q117) failed with a transient connection error and are left out of its averages. The newer model already abstains on all unanswerable questions in the baseline too, so the abstention gain from Phase 2 shows up in routing (no wasted generation, web fallback when enabled) rather than in the final answers. Web metrics need `TAVILY_API_KEY`.
+
+**Study agents** (`python -m eval.run_study_eval`, see the header of `eval/run_study_eval.py` for how each metric is built):
+
+54 conceptual questions (reasoning, definition, summary), `gpt-5.6-terra` for agents and judge (`eval/results/phase3-study-agents.md`):
+
+| grader vs labelled answers | agreement | sent to a person |
+|---|---|---|
+| correct (the reference) | 1.000 | 0.000 |
+| partial (first half of the reference) | 0.940 | 0.900 |
+| near miss (a different fact from the same lecture) | 0.870 | 0.111 |
+| wrong (an unrelated answer) | 1.000 | 0.000 |
+| vague non-answer | 1.000 | 0.000 |
+| **all 266** | **0.962** | **0.192** |
+
+The model reported confidence below 0.7 on **none** of its grades, including the ones it got wrong, so a confidence threshold alone never triggered human review. Its mistakes cluster on partial credit, so grades of 0.5 or 0.75 (where SM-2 decides pass vs restart) also go to a person (`GRADE_REVIEW_BAND`). With both signals, 19% of grades are reviewed, they catch 60% of the grader's errors, and agreement on the grades accepted automatically is 0.981.
+
+| quiz generator (15 topics, 3 items each) | value |
+|---|---|
+| groundedness (reference answer supported by its passage) | 1.000 |
+| self-consistency (grader gives the reference full marks) | 1.000 |
+| duplicate questions | 0 |
+
+| tutor | Socratic | explain |
+|---|---|---|
+| faithfulness | 0.991 | 0.956 |
+| citation rate | 1.000 | 1.000 |
+| ends with a question | 1.000 | 1.000 |
+| gives away the answer (0 = none, 1 = all) | **0.583** | 0.972 |
+| words | 50 | 74 |
+
+The first Socratic prompt gave the whole answer away (1.0 on a smoke run); two prompt revisions brought it to 0.583 while staying faithful. Short "what is X" definitions are where it still leaks most.
+
+| learner model, 300 simulated students (no API calls) | Brier ↓ | AUC |
+|---|---|---|
+| BKT mastery | 0.161 | 0.794 |
+| running average | 0.215 | 0.754 |
 
 ## Tests
 

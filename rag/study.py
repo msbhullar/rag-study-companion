@@ -21,8 +21,9 @@
 #                  interrupt() so a person approves, edits or rejects new items before students see
 #                  them. Approved items go to the quiz bank and are reused for reviews.
 #   grade          grades the answer to the open question.
-#   grade_review   human in the loop: a grade with confidence below GRADE_CONFIDENCE (0.7) pauses
-#                  the graph (GRADE_REVIEW=interrupt, default) so a person accepts or changes it.
+#   grade_review   human in the loop: a grade with confidence below GRADE_CONFIDENCE (0.7), or a
+#                  partial-credit score in GRADE_REVIEW_BAND (0.5, 0.75), pauses the graph
+#                  (GRADE_REVIEW=interrupt, default) so a person accepts or changes it.
 #   grade_record   updates mastery (BKT) and the review schedule (SM-2), then replies.
 #
 # Each session is a LangGraph thread with a checkpointer, so the open question, the queue and the
@@ -41,7 +42,7 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from rag.agents import (extract_topic, generate_quiz_items, grade_answer, mastery_level, match_concept,
+from rag.agents import (extract_topic, needs_review, review_band, generate_quiz_items, grade_answer, mastery_level, match_concept,
                         tutor_messages)
 from rag.crag import _token_text, build_crag_graph, cited_refs
 from rag.generation import NO_ANSWER, normalize_history, sources_from_docs
@@ -109,7 +110,7 @@ def rule_route(state: StudyState) -> str:
 
 def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewriter=None, web=None, *,
                       quiz_approval: str = "interrupt", grade_review: str = "interrupt",
-                      grade_confidence: float = 0.7, quiz_size: int = 3, router: str = "rules",
+                      grade_confidence: float = 0.7, review_scores: tuple = (0.5, 0.75), quiz_size: int = 3, router: str = "rules",
                       checkpointer=None):
     retrieve_graph = build_crag_graph(store, llm=llm, grader=grader, rewriter=rewriter, web=web,
                                       approval="auto", with_generation=False)
@@ -256,7 +257,7 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
             say(text)
             return {"reply": text}
         g = grade_answer(item, state["message"], model())
-        g["needs_review"] = grade_review == "interrupt" and g["confidence"] < grade_confidence
+        g["needs_review"] = grade_review == "interrupt" and needs_review(g, grade_confidence, review_scores)
         return {"grade": g, "trace": state["trace"] + [f"grade ({g['grader']}): {g['score']} (confidence {g['confidence']:.2f})"]}
 
     def after_grade(state: StudyState) -> str:
@@ -387,6 +388,7 @@ class StudySession:
         kwargs.setdefault("quiz_approval", os.getenv("QUIZ_APPROVAL", "interrupt").lower())
         kwargs.setdefault("grade_review", os.getenv("GRADE_REVIEW", "interrupt").lower())
         kwargs.setdefault("grade_confidence", float(os.getenv("GRADE_CONFIDENCE", "0.7")))
+        kwargs.setdefault("review_scores", review_band())
         kwargs.setdefault("router", os.getenv("SUPERVISOR", "rules").lower())
         self.graph = build_study_graph(store, self.learner, llm=llm, grader=grader, rewriter=rewriter,
                                        web=get_web_search() if web == "default" else web, **kwargs)

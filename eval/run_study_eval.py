@@ -75,8 +75,9 @@ def gold_item(q) -> dict:
 # ---------------------------------------------------------------- 1. grader agreement
 
 def eval_grader(questions, llm, workers, threshold):
-    from rag.agents import grade_answer
+    from rag.agents import grade_answer, needs_review, review_band
 
+    band = review_band()
     cases = []
     for i, q in enumerate(questions):
         other = questions[(i + len(questions) // 2) % len(questions)]
@@ -99,7 +100,8 @@ def eval_grader(questions, llm, workers, threshold):
             return {"id": q["id"], "kind": kind, "error": str(exc)}
         return {"id": q["id"], "kind": kind, "label": label, "score": g["score"], "confidence": g["confidence"],
                 "agree": float(abs(g["score"] - label) <= 0.25), "abs_err": abs(g["score"] - label),
-                "escalated": float(g["confidence"] < threshold)}
+                "low_confidence": float(g["confidence"] < threshold),
+                "escalated": float(needs_review(g, threshold, band))}
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         rows = [r for r in pool.map(run, cases)]
@@ -114,7 +116,8 @@ def eval_grader(questions, llm, workers, threshold):
         "answers graded": len(ok),
         "agreement (within 0.25 of label)": mean(r["agree"] for r in ok),
         "mean absolute error": mean(r["abs_err"] for r in ok),
-        f"sent to a person (confidence < {threshold})": mean(r["escalated"] for r in ok),
+        f"low confidence (< {threshold})": mean(r["low_confidence"] for r in ok),
+        f"sent to a person (low confidence or score in {list(band)})": mean(r["escalated"] for r in ok),
         "agreement on grades accepted automatically": mean(r["agree"] for r in auto),
         "agreement on grades sent to a person": mean(r["agree"] for r in esc),
         "model errors caught by escalation": (sum(1 for r in esc if not r["agree"]) /
