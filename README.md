@@ -9,6 +9,7 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 - **PDF ingestion** — Upload any PDF and have it chunked, embedded, and stored automatically
 - **Semantic search** — Questions are matched against your documents using vector similarity
 - **Advanced retrieval** — Sentence-window and auto-merging retrieval strategies with a query router that picks the right one per question
+- **Hybrid search + re-ranking** — BM25 keyword search and vector search fused with reciprocal rank fusion, then re-ranked by a cross-encoder before the sentence window is expanded
 - **Conversational memory** — The web app and CLI remember the last 3 exchanges; follow-up questions ("what are examples of it?") are rewritten into standalone questions before retrieval
 - **Citations** — Answers cite their sources as [1], [2] and the UI lists the file and page for each citation
 - **Corrective RAG** — A LangGraph graph grades every retrieved passage, drops weak ones, rewrites the query and retries when the notes don't cover the question, then falls back to web search or says it doesn't know instead of guessing
@@ -48,6 +49,7 @@ rag-study-companion/
 │   ├── chunking.py            # PDF loading and chunking with source/page/chunk_index metadata
 │   ├── store.py               # pgvector store + in-memory store (same interface)
 │   ├── retrieval.py           # Basic, sentence-window, auto-merging retrieval + query router
+│   ├── hybrid.py              # BM25 + vector hybrid search (RRF) and cross-encoder re-ranking
 │   ├── generation.py          # Question condensing, cited prompts, answer + streaming (baseline or crag)
 │   ├── crag.py                # Corrective RAG LangGraph graph + runner (stream, interrupt, resume)
 │   ├── study.py               # Study mode: supervisor graph routing to tutor / quiz / grader + runner
@@ -102,6 +104,12 @@ Retriever                     Retriever
 (hit chunks ± 1 neighbour)    (merge hits from the same page)
      │                             │
      └──────────┬──────────────────┘
+                ▼
+   Hybrid search: vector top 20 + BM25 top 20 ─► reciprocal rank fusion
+                │
+                ▼
+   Cross-encoder re-ranker ─► top k chunks (then windows / merges as above)
+                │
                 ▼
          pgvector DB (embeddings + source/page/chunk_index metadata)
                 │
@@ -274,6 +282,15 @@ Used for broad questions ("summarize", "list all", "overview", "what topics", "e
 ### Query Router
 A keyword router picks the strategy: summary keywords → auto-merging, everything else → sentence-window.
 
+### Hybrid search and re-ranking (`rag/hybrid.py`)
+Every strategy asks the store for its top chunks, and the store answers in three steps:
+
+1. **Vector search** (pgvector, cosine) and **BM25 keyword search** each return their top 20 chunks. BM25 catches exact terms the embedding blurs: acronyms, function names, numbers, module titles.
+2. **Reciprocal rank fusion** merges the two lists: `score = Σ 1 / (60 + rank)`. It uses only ranks, so the two very different score scales never have to be compared.
+3. A **cross-encoder** (`cross-encoder/ms-marco-MiniLM-L-6-v2`) reads the question and each fused candidate together and re-orders them; the top k go on to the sentence-window or auto-merging step.
+
+The BM25 index is built in memory from the collection and rebuilt when the collection changes. Each chunk keeps its cosine `score` (the corrective-RAG heuristic grader's thresholds are calibrated on it) and gains `vector_rank`, `bm25_rank`, `rrf_score` and `rerank_score`. Both parts can be switched off with `HYBRID_SEARCH=false` and `RERANKER=none`.
+
 ### De-duplication
 Search results are de-duplicated by chunk id and by normalised text before they reach the LLM.
 
@@ -422,7 +439,6 @@ cd frontend && npm run dev
 
 - Add user authentication
 - Support multiple document collections per user
-- Hybrid retrieval (BM25 + vectors) and re-ranking with a cross-encoder model
 - Persist study sessions (chat transcript, open question) across API restarts (a SQLite or Postgres LangGraph checkpointer instead of the in-memory one); the learner's memory already persists
 - Log in students instead of trusting the learner name typed on the study page
 - Fit the BKT parameters to real student answers once there are enough of them

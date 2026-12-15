@@ -22,6 +22,21 @@ JUDGE_MODEL = os.getenv("JUDGE_MODEL", LLM_MODEL)
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "512"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "50"))
 
+# Hybrid search and re-ranking (rag/hybrid.py).
+def _flag(name: str, default: str) -> bool:
+    return os.getenv(name, default).strip().lower() in ("1", "true", "yes", "on")
+
+
+# BM25 keyword search fused with vector search by reciprocal rank fusion.
+HYBRID_SEARCH = _flag("HYBRID_SEARCH", "true")
+# Re-ranker applied to the fused candidates: "cross-encoder" or "none".
+RERANKER = os.getenv("RERANKER", "cross-encoder")
+RERANK_MODEL = os.getenv("RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+# Candidates taken from each retriever, and how many fused candidates the re-ranker scores.
+RETRIEVAL_FETCH_K = int(os.getenv("RETRIEVAL_FETCH_K", "20"))
+RERANK_CANDIDATES = int(os.getenv("RERANK_CANDIDATES", "20"))
+RRF_K = int(os.getenv("RRF_K", "60"))
+
 # Number of previous question/answer pairs kept as conversation memory.
 MEMORY_TURNS = int(os.getenv("MEMORY_TURNS", "3"))
 
