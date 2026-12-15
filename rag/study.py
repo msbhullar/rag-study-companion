@@ -3,10 +3,10 @@
 # (rag/agents.py), all reading the notes through the corrective RAG graph (rag/crag.py), and keeps
 # a learner model (rag/learner.py) up to date.
 #
-#                        +--> tutor ------------------------------------------+
-#   START -> supervisor -+--> quiz_generate -> quiz_review -> quiz_ask -------+--> finish -> END
-#                        +--> grade ---------> grade_review -> grade_record --+
-#                        +--> progress ---------------------------------------+
+#                        +--> tutor <--> tutor_check -------------------------------------+
+#   START -> supervisor -+--> quiz_generate -> quiz_check -> quiz_review -> quiz_ask ------+--> finish -> END
+#                        +--> grade ---------> grade_check -> grade_review -> grade_record -+
+#                        +--> progress -------------------------------------------------------+
 #
 #   supervisor     picks the agent. Rules by default (free and predictable): an explicit `action`
 #                  from the UI wins; while a quiz question is open the next message is graded
@@ -25,6 +25,22 @@
 #                  partial-credit score in GRADE_REVIEW_BAND (0.5, 0.75), pauses the graph
 #                  (GRADE_REVIEW=interrupt, default) so a person accepts or changes it.
 #   grade_record   updates mastery (BKT) and the review schedule (SM-2), then replies.
+#
+#   *_check        the reviewer (critic) agent, rag/reviewer.py. REVIEWER=llm (default) | off.
+#                  tutor_check   checks the reply is grounded in the cited passages (and, in Socratic
+#                                mode, does not give the answer away). A failing reply is sent back to
+#                                the tutor with the reviewer's feedback, up to REVIEW_REVISIONS times
+#                                (default 1); the student sees a "revise" event and the new reply. If it
+#                                still fails, the reply keeps a visible caveat and is logged for a person
+#                                (LearnerModel.flags, GET /review/flags).
+#                  quiz_check    checks each new item is answerable from its passage with a correct key.
+#                                Failing items are sent back for replacements once; replacements that
+#                                still fail are flagged, and flagged items always go to a person in
+#                                quiz_review, even with QUIZ_APPROVAL=auto.
+#                  grade_check   grades the answer independently. On a disagreement (more than 0.25
+#                                apart, or feedback that contradicts the score) the grade is sent back to
+#                                the grader with the reviewer's critique; if they still disagree the grade
+#                                goes to a person in grade_review with both scores.
 #
 # Each session is a LangGraph thread with a checkpointer, so the open question, the queue and the
 # chat history carry over between messages, and paused runs can be resumed.
@@ -48,9 +64,12 @@ from rag.crag import _token_text, build_crag_graph, cited_refs
 from rag.generation import NO_ANSWER, normalize_history, sources_from_docs
 from rag.grader import parse_json
 from rag.learner import LearnerModel, normalize_concept
+from rag.reviewer import AGREE_WITHIN, review_grade, review_quiz_items, review_tutor
 
 NO_TOPIC = 'What topic would you like to be quizzed on? For example: "quiz me on sentence-window retrieval".'
 AGENTS = ("tutor", "quiz", "answer", "progress")
+UNVERIFIED_NOTE = ("_Note: I couldn't fully verify this reply against your notes, so I've flagged it for a person to "
+                   "check. Please double-check it in the cited passages._")
 QUIZ_RE = re.compile(r"\b(quiz|test me|drill me|practice questions?|flashcards?|ask me (a|some) questions?)\b", re.I)
 PROGRESS_RE = re.compile(r"\b(my progress|progress report|mastery|how am i doing|what should i (study|review)|"
                          r"what'?s due|what is due|my stats)\b", re.I)
@@ -86,6 +105,13 @@ class StudyState(TypedDict, total=False):
     sources: list[dict]
     cited: list
     trace: list[str]
+    # reviewer (critic) agent
+    notes: list                 # the passages the tutor or quiz agent worked from this turn
+    tutor_question: str         # what the tutor answered (the quiz question for a hint)
+    tutor_mode: str
+    tutor_level: str
+    review: dict | None         # the reviewer's latest verdict this turn
+    revisions: int              # how many times the reviewer sent the tutor's reply back
 
 
 def rule_route(state: StudyState) -> str:
@@ -111,7 +137,7 @@ def rule_route(state: StudyState) -> str:
 def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewriter=None, web=None, *,
                       quiz_approval: str = "interrupt", grade_review: str = "interrupt",
                       grade_confidence: float = 0.7, review_scores: tuple = (0.5, 0.75), quiz_size: int = 3, router: str = "rules",
-                      checkpointer=None):
+                      reviewer: str = "llm", review_revisions: int = 1, reviewer_llm=None, checkpointer=None):
     retrieve_graph = build_crag_graph(store, llm=llm, grader=grader, rewriter=rewriter, web=web,
                                       approval="auto", with_generation=False)
 
@@ -121,6 +147,11 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         from rag.config import get_llm
 
         return get_llm(streaming=streaming)
+
+    def critic():
+        return reviewer_llm if reviewer_llm is not None else model()
+
+    reviewing = reviewer != "off"
 
     def say(text: str):
         get_stream_writer()({"type": "token", "content": text})
@@ -142,6 +173,7 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         get_stream_writer()({"type": "agent", "agent": route})
         return {"agent": route, "history": normalize_history(state.get("history")), "reply": "", "sources": [],
                 "cited": [], "grade": None, "new_items": [], "topic": "", "trace": [f"supervisor: {route}"],
+                "notes": [], "review": None, "revisions": 0,
                 "queue": state.get("queue") or [], "current_item": state.get("current_item")}
 
     def after_supervisor(state: StudyState) -> str:
@@ -151,6 +183,18 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
     # ------------------------------------------------------------ tutor
 
     def tutor(state: StudyState):
+        write = get_stream_writer()
+        review = state.get("review")
+        if review and not review["ok"]:
+            # The reviewer sent the reply back: rewrite it from the same passages with its feedback.
+            docs, sources, n = state["notes"], state["sources"], state.get("revisions", 0) + 1
+            write({"type": "revise", "agent": "tutor", "issues": review["issues"]})
+            messages = tutor_messages(state["tutor_question"], docs, state["history"], state["tutor_mode"],
+                                      state["tutor_level"], draft=state["reply"], feedback=review["feedback"])
+            text = stream_reply(messages, write)
+            valid = {x["n"] for x in sources}
+            return {"reply": text, "cited": [r for r in cited_refs(text) if r in valid], "revisions": n,
+                    "trace": state["trace"] + [f"tutor: revision {n} after review"]}
         item = state.get("current_item")
         hint = state["agent"] == "hint" and item
         question = item["question"] if hint else state["message"]
@@ -160,27 +204,55 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         concept = (item or {}).get("concept") if hint else match_concept(list(known), st["standalone_question"])
         level = mastery_level(known.get(concept))
         sources = sources_from_docs(docs)
-        write = get_stream_writer()
         write({"type": "sources", "sources": sources, "route": st.get("route"), "concept": concept, "level": level})
         trace = state["trace"] + st.get("trace", []) + [f"tutor: mode {state.get('mode') or 'socratic'}, level {level}"]
         if not docs:
             text = NO_ANSWER
             say(text)
-            return {"reply": text, "sources": [], "trace": trace}
+            return {"reply": text, "sources": [], "trace": trace, "notes": []}
         if hint:
             msg = (f"I'm working on this quiz question: {question}\nGive me a hint, not the answer. "
                    f"My thinking so far: {state['message']}")
             mode = "socratic"
         else:
             msg, mode = state["message"], state.get("mode") or os.getenv("TUTOR_MODE", "socratic")
+        text = stream_reply(tutor_messages(msg, docs, state["history"], mode, level), write)
+        valid = {s["n"] for s in sources}
+        return {"reply": text, "sources": sources, "cited": [r for r in cited_refs(text) if r in valid], "trace": trace,
+                "notes": docs, "tutor_question": msg, "tutor_mode": mode, "tutor_level": level}
+
+    def stream_reply(messages, write) -> str:
         text = ""
-        for chunk in model(streaming=True).stream(tutor_messages(msg, docs, state["history"], mode, level)):
+        for chunk in model(streaming=True).stream(messages):
             token = _token_text(chunk)
             if token:
                 text += token
                 write({"type": "token", "content": token})
-        valid = {s["n"] for s in sources}
-        return {"reply": text, "sources": sources, "cited": [r for r in cited_refs(text) if r in valid], "trace": trace}
+        return text
+
+    def tutor_check(state: StudyState):
+        if not reviewing or not state.get("notes"):
+            return {}
+        r = review_tutor(state["tutor_question"], state["reply"], state["notes"], critic(), state["tutor_mode"])
+        n = state.get("revisions", 0)
+        trace = state["trace"] + [f"review tutor ({r['checker']}): " + ("ok" if r["ok"] else "; ".join(r["issues"]))]
+        get_stream_writer()({"type": "review", "agent": "tutor", "ok": r["ok"], "issues": r["issues"],
+                             "revisions": n})
+        if r["ok"] or n < review_revisions:
+            return {"review": r, "trace": trace}
+        # Still failing after the allowed revisions: keep the reply, say so, and log it for a person.
+        learner.add_flag("tutor", state.get("learner_id"), {
+            "question": state["tutor_question"], "reply": state["reply"], "issues": r["issues"],
+            "sources": state.get("sources", [])})
+        say("\n\n" + UNVERIFIED_NOTE)
+        return {"review": {**r, "flagged": True}, "reply": state["reply"] + "\n\n" + UNVERIFIED_NOTE,
+                "trace": trace + ["review tutor: flagged for a person"]}
+
+    def after_tutor_check(state: StudyState) -> str:
+        r = state.get("review")
+        if r and not r["ok"] and not r.get("flagged") and state.get("revisions", 0) < review_revisions:
+            return "tutor"
+        return "finish"
 
     # ------------------------------------------------------------ quiz
 
@@ -208,29 +280,63 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         existing = [i["question"] for i in learner.items() + learner.items(status="pending")]
         items = generate_quiz_items(topic, st["docs"], model(), n=quiz_size, existing=existing)
         items = learner.add_items(items, status="pending")
-        return {"topic": topic, "new_items": items,
+        return {"topic": topic, "new_items": items, "notes": st["docs"],
                 "trace": state["trace"] + st.get("trace", []) + [f"quiz: generated {len(items)} items on {topic!r}"]}
 
     def after_generate(state: StudyState) -> str:
         if state.get("new_items"):
-            return "quiz_review"
+            return "quiz_check"
         return "quiz_ask" if state.get("queue") else "finish"
+
+    def quiz_check(state: StudyState):
+        items = state["new_items"]
+        if not reviewing:
+            return {}
+        reviews = review_quiz_items(items, critic())
+        failing = [(it, r) for it, r in zip(items, reviews) if not r["ok"]]
+        trace = state["trace"] + [f"review quiz: {len(items) - len(failing)}/{len(items)} items ok"]
+        kept = [{**it, "review": r} for it, r in zip(items, reviews) if r["ok"]]
+        if failing and review_revisions > 0 and state.get("notes"):
+            # Send the failing items back to the quiz agent for replacements, once.
+            feedback = " | ".join(f"{it['question']} -> {r['feedback']}" for it, r in failing)
+            existing = [i["question"] for i in learner.items() + learner.items(status="pending")]
+            new = generate_quiz_items(state.get("topic") or "", state["notes"], model(), n=len(failing),
+                                      existing=existing, feedback=feedback)
+            new_reviews = review_quiz_items(new, critic())
+            learner.set_item_status([it["id"] for it, _ in failing], "rejected")
+            new = learner.add_items(new, status="pending")
+            replaced = [{**it, "review": r} for it, r in zip(new, new_reviews)]
+            kept += [it for it in replaced if it["review"]["ok"]]
+            still = [it for it in replaced if not it["review"]["ok"]]
+            trace.append(f"review quiz: sent {len(failing)} back, {len(replaced) - len(still)} replacements ok")
+        else:
+            still = [{**it, "review": r} for it, r in failing]
+        flagged = [{**it, "review": {**it["review"], "flagged": True}} for it in still]
+        if flagged:
+            trace.append(f"review quiz: {len(flagged)} flagged for a person")
+        return {"new_items": kept + flagged, "trace": trace}
+
+    def after_quiz_check(state: StudyState) -> str:
+        return "quiz_review" if state.get("new_items") else ("quiz_ask" if state.get("queue") else "finish")
 
     def quiz_review(state: StudyState):
         items = state["new_items"]
-        if quiz_approval == "interrupt":
+        flagged = [i for i in items if (i.get("review") or {}).get("flagged")]
+        # Items the reviewer flagged always go to a person; with QUIZ_APPROVAL=interrupt every new item does.
+        ask = items if quiz_approval == "interrupt" else flagged
+        approved = [i for i in items if i not in ask]
+        if ask:
             # Pause until a person approves. Resume with True (all), False (none), a list of item ids,
             # or a list of edited items ({"id", "question", "reference_answer", ...}).
             decision = interrupt({"type": "approve_quiz_items", "topic": state.get("topic"),
-                                  "items": [{k: i[k] for k in ("id", "concept", "question", "reference_answer", "sources")}
-                                            for i in items]})
-            approved = _apply_item_decision(items, decision)
-        else:
-            approved = items
+                                  "items": [{**{k: i[k] for k in ("id", "concept", "question", "reference_answer", "sources")},
+                                             "review": i.get("review")} for i in ask]})
+            approved += _apply_item_decision(ask, decision)
+        approved = [{k: v for k, v in i.items() if k != "review"} for i in approved]
         rejected = [i["id"] for i in items if i["id"] not in {a["id"] for a in approved}]
         learner.set_item_status(rejected, "rejected")
         learner.add_items(approved, status="approved")
-        trace = state["trace"] + [f"quiz review ({quiz_approval}): approved {len(approved)}/{len(items)}"]
+        trace = state["trace"] + [f"quiz review ({quiz_approval}, {len(ask)} asked): approved {len(approved)}/{len(items)}"]
         if not approved:
             text = "No questions were approved. Ask me for a quiz on another topic anytime."
             say(text)
@@ -261,7 +367,30 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         return {"grade": g, "trace": state["trace"] + [f"grade ({g['grader']}): {g['score']} (confidence {g['confidence']:.2f})"]}
 
     def after_grade(state: StudyState) -> str:
-        return "grade_review" if state.get("grade") else "finish"
+        return "grade_check" if state.get("grade") else "finish"
+
+    def grade_check(state: StudyState):
+        g = state["grade"]
+        if not reviewing or g.get("grader") == "rule":
+            return {}
+        item, answer = state["current_item"], state["message"]
+        r = review_grade(item, answer, g, critic())
+        trace = state["trace"] + [f"review grade ({r['checker']}): " + ("ok" if r["ok"] else "; ".join(r["issues"]))]
+        if r["ok"]:
+            return {"grade": {**g, "review": r}, "trace": trace}
+        # Send the grade back to the grader with the reviewer's critique, once.
+        if review_revisions > 0:
+            g2 = grade_answer(item, answer, model(), critique=r["feedback"])
+            trace.append(f"grade (regraded after review): {g2['score']} (confidence {g2['confidence']:.2f})")
+            if r["score"] is not None and abs(g2["score"] - r["score"]) <= AGREE_WITHIN:
+                g2["needs_review"] = grade_review == "interrupt" and needs_review(g2, grade_confidence, review_scores)
+                return {"grade": {**g2, "review": {**r, "resolved": "regrade agrees"}},
+                        "trace": trace + ["review grade: agrees after regrade"]}
+            g = {**g2, "needs_review": g.get("needs_review")}
+        # Still disagree: a person decides (when grade review is on), with both scores in front of them.
+        return {"grade": {**g, "review": {**r, "flagged": True},
+                          "needs_review": grade_review == "interrupt" or g.get("needs_review")},
+                "trace": trace + ["review grade: flagged for a person"]}
 
     def grade_review_node(state: StudyState):
         g = dict(state["grade"])
@@ -269,8 +398,11 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
             return {"grade": {**g, "decided_by": "model"}}
         # Pause for a person. Resume with True (accept), False (discard the attempt), or
         # {"score": 0-1, "feedback": "..."} to override.
+        rv = g.get("review") or {}
         decision = interrupt({"type": "review_grade", "item": state["current_item"], "answer": state["message"],
-                              "proposed": {k: g[k] for k in ("score", "confidence", "feedback", "missing")}})
+                              "proposed": {k: g[k] for k in ("score", "confidence", "feedback", "missing")},
+                              "reviewer": {"score": rv.get("score"), "issues": rv.get("issues", []),
+                                           "critique": rv.get("feedback", "")} if rv.get("flagged") else None})
         if decision is False:
             return {"grade": {**g, "decided_by": "discarded"}, "trace": state["trace"] + ["grade review: discarded"]}
         if isinstance(decision, dict):
@@ -339,20 +471,25 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         return {"history": normalize_history(history), "action": None}
 
     g = StateGraph(StudyState)
-    for name, fn in [("supervisor", supervisor), ("tutor", tutor), ("quiz_generate", quiz_generate),
-                     ("quiz_review", quiz_review), ("quiz_ask", quiz_ask), ("grade", grade),
+    for name, fn in [("supervisor", supervisor), ("tutor", tutor), ("tutor_check", tutor_check),
+                     ("quiz_generate", quiz_generate), ("quiz_check", quiz_check),
+                     ("quiz_review", quiz_review), ("quiz_ask", quiz_ask), ("grade", grade), ("grade_check", grade_check),
                      ("grade_review", grade_review_node), ("grade_record", grade_record),
                      ("progress", progress), ("skip", skip), ("finish", finish)]:
         g.add_node(name, fn)
     g.add_edge(START, "supervisor")
     g.add_conditional_edges("supervisor", after_supervisor, ["tutor", "quiz_generate", "grade", "progress", "skip"])
-    g.add_conditional_edges("quiz_generate", after_generate, ["quiz_review", "quiz_ask", "finish"])
+    g.add_conditional_edges("quiz_generate", after_generate, ["quiz_check", "quiz_ask", "finish"])
+    g.add_conditional_edges("quiz_check", after_quiz_check, ["quiz_review", "quiz_ask", "finish"])
     g.add_edge("quiz_review", "quiz_ask")
     g.add_edge("quiz_ask", "finish")
-    g.add_conditional_edges("grade", after_grade, ["grade_review", "finish"])
+    g.add_conditional_edges("grade", after_grade, ["grade_check", "finish"])
+    g.add_edge("grade_check", "grade_review")
+    g.add_edge("tutor", "tutor_check")
+    g.add_conditional_edges("tutor_check", after_tutor_check, ["tutor", "finish"])
     g.add_edge("grade_review", "grade_record")
     g.add_edge("grade_record", "finish")
-    for name in ("tutor", "progress", "skip"):
+    for name in ("progress", "skip"):
         g.add_edge(name, "finish")
     g.add_edge("finish", END)
     return g.compile(checkpointer=checkpointer or InMemorySaver())
@@ -390,6 +527,12 @@ class StudySession:
         kwargs.setdefault("grade_confidence", float(os.getenv("GRADE_CONFIDENCE", "0.7")))
         kwargs.setdefault("review_scores", review_band())
         kwargs.setdefault("router", os.getenv("SUPERVISOR", "rules").lower())
+        kwargs.setdefault("reviewer", os.getenv("REVIEWER", "llm").lower())
+        kwargs.setdefault("review_revisions", int(os.getenv("REVIEW_REVISIONS", "1")))
+        if "reviewer_llm" not in kwargs and os.getenv("REVIEWER_MODEL") and llm is None:
+            from rag.config import get_llm
+
+            kwargs["reviewer_llm"] = get_llm(os.getenv("REVIEWER_MODEL"))
         self.graph = build_study_graph(store, self.learner, llm=llm, grader=grader, rewriter=rewriter,
                                        web=get_web_search() if web == "default" else web, **kwargs)
 

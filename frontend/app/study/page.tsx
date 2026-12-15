@@ -3,7 +3,10 @@
 // Study mode (Phase 3): one chat box backed by POST /study. A supervisor on the backend routes each
 // message to the Socratic tutor, the quiz generator or the grader. Two kinds of pauses need a person:
 //   approve_quiz_items  new quiz questions are shown for approval (or editing) before they are asked
-//   review_grade        a low-confidence grade is shown so a person can accept or change the score
+//   review_grade        a low-confidence grade, or one the reviewer agent disputes, is shown so a person can
+//                       accept or change the score
+// The reviewer agent can also send a tutor reply back ("revise" event): the streamed text is dropped and the
+// revised reply streams in its place.
 // Both are answered with POST /study/resume.
 
 import Link from "next/link";
@@ -16,6 +19,7 @@ interface QuizItem {
   concept: string;
   question: string;
   reference_answer: string;
+  review?: { issues: string[]; flagged?: boolean } | null;
 }
 
 interface Pause {
@@ -24,6 +28,7 @@ interface Pause {
   item?: QuizItem;
   answer?: string;
   proposed?: { score: number; confidence: number; feedback: string };
+  reviewer?: { score: number | null; issues: string[]; critique: string } | null;
 }
 
 interface Message {
@@ -32,6 +37,7 @@ interface Message {
   agent?: string;
   pause?: Pause;
   error?: boolean;
+  revised?: boolean;
 }
 
 interface Concept {
@@ -114,6 +120,8 @@ export default function Study() {
             updateLast((m) => ({ ...m, agent: event.agent }));
           } else if (event.type === "token") {
             updateLast((m) => ({ ...m, content: m.content + event.content }));
+          } else if (event.type === "revise") {
+            updateLast((m) => ({ ...m, content: "", revised: true }));
           } else if (event.type === "quiz_item") {
             setOpenQuestion(true);
           } else if (event.type === "grade") {
@@ -184,7 +192,7 @@ export default function Study() {
               >
                 {msg.agent && (
                   <div className="mb-1 text-xs uppercase tracking-wide text-gray-400">
-                    {AGENT_LABEL[msg.agent] ?? msg.agent}
+                    {AGENT_LABEL[msg.agent] ?? msg.agent}{msg.revised ? " (revised after review)" : ""}
                   </div>
                 )}
                 <div className="whitespace-pre-wrap">
@@ -289,6 +297,9 @@ function PauseCard({ pause, onDecide }: { pause: Pause; onDecide: (d: unknown) =
               <input type="checkbox" checked={keep[it.id]} onChange={(e) => setKeep({ ...keep, [it.id]: e.target.checked })} />
               {it.concept}
             </label>
+            {it.review?.flagged && (
+              <p className="text-amber-400">Reviewer: {it.review.issues.join("; ")}</p>
+            )}
             <textarea
               value={it.question}
               onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))}
@@ -319,7 +330,9 @@ function PauseCard({ pause, onDecide }: { pause: Pause; onDecide: (d: unknown) =
   return (
     <div className="mt-2 space-y-2 text-xs">
       <p className="text-gray-300">
-        The grader isn&apos;t sure (confidence {Math.round((pause.proposed?.confidence ?? 0) * 100)}%). Check this grade:
+        {pause.reviewer
+          ? `The reviewer disagrees with the grader (grader ${pause.proposed?.score}, reviewer ${pause.reviewer.score ?? "?"}). Check this grade:`
+          : `The grader isn't sure (confidence ${Math.round((pause.proposed?.confidence ?? 0) * 100)}%). Check this grade:`}
       </p>
       <p>
         <span className="text-gray-400">Question:</span> {pause.item?.question}
@@ -331,6 +344,7 @@ function PauseCard({ pause, onDecide }: { pause: Pause; onDecide: (d: unknown) =
         <span className="text-gray-400">Answer:</span> {pause.answer}
       </p>
       <p className="text-gray-300">{pause.proposed?.feedback}</p>
+      {pause.reviewer?.critique && <p className="text-amber-400">Reviewer: {pause.reviewer.critique}</p>}
       <div className="flex items-center gap-2">
         <select value={score} onChange={(e) => setScore(Number(e.target.value))} className="rounded bg-gray-900 px-2 py-1">
           {[0, 0.25, 0.5, 0.75, 1].map((s) => (
