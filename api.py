@@ -14,13 +14,17 @@
 #   POST /ask/sync  same request as /ask, returns one JSON object (handy for curl and scripts)
 #   POST /study     study mode (Phase 3): a supervisor routes the message to the tutor, quiz or grader
 #                   agent. Same NDJSON stream, plus {"type": "agent"}, {"type": "quiz_item"}, {"type": "grade"},
-#                   {"type": "progress"} events. {"type": "interrupt"} means a person must review new quiz
-#                   items or an uncertain grade; continue with POST /study/resume.
+#                   {"type": "progress"}, {"type": "review"} (the reviewer agent's verdict) and {"type": "revise"}
+#                   (the reviewer sent the reply back: drop the streamed text, a new reply follows) events.
+#                   {"type": "interrupt"} means a person must review new quiz items or an uncertain or
+#                   disputed grade; continue with POST /study/resume.
 #                   Body: {"message", "learner_id", "session_id", "action"?, "mode": "socratic" | "explain"}
 #   POST /study/resume  {"session_id", "decision": true | false | [ids or edited items] | {"score", "feedback"}}
 #   POST /study/sync    same as /study, one JSON object
 #   GET  /learner/{learner_id}   mastery per concept and what is due for review
 #   GET  /quiz/items?status=approved|pending|rejected   the quiz bank
+#   GET  /review/flags?status=open|resolved   tutor replies the reviewer agent could not verify
+#   POST /review/flags/{id}/resolve
 #   POST /upload    ingests a PDF
 #   GET  /health
 #
@@ -162,6 +166,20 @@ def quiz_items(status: str = "approved"):
     if status not in ("approved", "pending", "rejected"):
         raise HTTPException(status_code=400, detail="status must be approved, pending or rejected")
     return {"items": get_study().learner.items(status=status)}
+
+
+@app.get("/review/flags")
+def review_flags(status: str = "open"):
+    """Work the reviewer agent could not pass (tutor replies it could not verify), for a person to check."""
+    if status not in ("open", "resolved"):
+        raise HTTPException(status_code=400, detail="status must be open or resolved")
+    return {"flags": get_study().learner.flags(status)}
+
+
+@app.post("/review/flags/{flag_id}/resolve")
+def resolve_review_flag(flag_id: int):
+    get_study().learner.resolve_flag(flag_id)
+    return {"ok": True}
 
 
 @app.post("/upload")

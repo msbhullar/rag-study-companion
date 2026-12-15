@@ -97,3 +97,16 @@ def test_study_endpoints(monkeypatch):
     assert client.get("/learner/ana").json()["concepts"][0]["concept"] == "bm25"
     assert client.get("/quiz/items?status=pending").json() == {"items": []}
     assert client.get("/quiz/items?status=bogus").status_code == 400
+
+
+def test_review_flags_endpoints(monkeypatch):
+    fake = FakeStudy()
+    monkeypatch.setattr(api, "_study", fake)
+    client = TestClient(api.app)
+    fid = fake.learner.add_flag("tutor", "ana", {"question": "Q?", "reply": "R [1]", "issues": ["unsupported claim: x"]})
+    flags = client.get("/review/flags").json()["flags"]
+    assert len(flags) == 1 and flags[0]["kind"] == "tutor" and flags[0]["issues"] == ["unsupported claim: x"]
+    assert client.post(f"/review/flags/{fid}/resolve").json() == {"ok": True}
+    assert client.get("/review/flags").json() == {"flags": []}
+    assert len(client.get("/review/flags?status=resolved").json()["flags"]) == 1
+    assert client.get("/review/flags?status=bogus").status_code == 400

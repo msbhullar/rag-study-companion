@@ -14,7 +14,7 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 - **Corrective RAG** — A LangGraph graph grades every retrieved passage, drops weak ones, rewrites the query and retries when the notes don't cover the question, then falls back to web search or says it doesn't know instead of guessing
 - **Optional web search** — Swappable provider (Tavily by default, set with `.env`). Web answers cite clickable links as [W1], [W2] and are labelled as not coming from your notes. Without a key the app simply abstains
 - **Human approval hook** — With `WEB_APPROVAL=interrupt` the graph pauses (LangGraph `interrupt()`) and the student chooses whether to trust the web sources before they are used
-- **Study mode (Phase 3)** — A LangGraph supervisor routes each message to a Socratic **tutor**, a **quiz generator** or a **grader**, all reading your notes through corrective RAG. New quiz items and low-confidence grades pause for a person (`interrupt()`), and a learner model tracks mastery per concept (Bayesian Knowledge Tracing) and schedules reviews (SM-2 spaced repetition)
+- **Study mode (Phase 3)** — A LangGraph supervisor routes each message to a Socratic **tutor**, a **quiz generator** or a **grader**, all reading your notes through corrective RAG. A fourth **reviewer (critic)** agent checks the others' work (grounded tutor replies, answerable quiz items with a correct key, grades consistent with the rubric) and sends it back or flags it for a person. New quiz items and low-confidence or disputed grades pause for a person (`interrupt()`), and a learner model tracks mastery per concept (Bayesian Knowledge Tracing) and schedules reviews (SM-2 spaced repetition)
 - **Pipeline orchestration** — Dagster-powered ingestion pipeline with a visual UI and run history
 - **Evaluation harness** — 135-question labelled test set, retrieval metrics (hit rate, recall@k, MRR, precision) and LLM-as-judge answer metrics (faithfulness, relevance, correctness, abstention) in one command
 - **Streaming chat UI** — Next.js frontend that renders the answer token by token as the backend streams it
@@ -51,6 +51,7 @@ rag-study-companion/
 │   ├── generation.py          # Question condensing, cited prompts, answer + streaming (baseline or crag)
 │   ├── crag.py                # Corrective RAG LangGraph graph + runner (stream, interrupt, resume)
 │   ├── study.py               # Study mode: supervisor graph routing to tutor / quiz / grader + runner
+│   ├── reviewer.py            # Reviewer (critic) agent: checks tutor replies, quiz items and grades
 │   ├── agents.py              # Tutor (Socratic / explain), quiz generator and answer grader
 │   ├── learner.py             # Learner model: BKT mastery, SM-2 review schedule, quiz bank (SQLite)
 │   ├── grader.py              # Retrieval grader: LLM or heuristic, correct / ambiguous / incorrect
@@ -134,14 +135,14 @@ condense ─► retrieve ─► grade ──correct─────────�
 
 Set `RAG_PIPELINE=baseline` to get the Phase 1 behaviour back.
 
-### Study mode: supervisor + tutor, quiz and grader agents (`rag/study.py`)
+### Study mode: supervisor + tutor, quiz, grader and reviewer agents (`rag/study.py`)
 
 ```
-                       ┌─► tutor ─────────────────────────────────────────┐
-START ─► supervisor ───┼─► quiz_generate ─► quiz_review ─► quiz_ask ──────┼─► finish ─► END
-                       ├─► grade ────────► grade_review ─► grade_record ──┤
-                       └─► progress / skip ───────────────────────────────┘
-                                   (quiz_review and grade_review can pause with interrupt())
+                       ┌─► tutor ⇄ tutor_check ──────────────────────────────────────────┐
+START ─► supervisor ───┼─► quiz_generate ─► quiz_check ─► quiz_review ─► quiz_ask ───────┼─► finish ─► END
+                       ├─► grade ────────► grade_check ─► grade_review ─► grade_record ──┤
+                       └─► progress / skip ──────────────────────────────────────────────┘
+          (*_check = reviewer agent; quiz_review and grade_review can pause with interrupt())
 ```
 
 * **supervisor** routes each message. Rules by default (free and predictable): a button in the UI (`action`) wins; while a quiz question is open the next message is graded unless it asks for a hint, skips, or asks something new; "quiz me on ..." goes to the quiz; "how am I doing" to progress; everything else to the tutor. `SUPERVISOR=llm` lets the chat model classify instead.
@@ -149,6 +150,10 @@ START ─► supervisor ───┼─► quiz_generate ─► quiz_review ─�
 * **quiz_generate** picks the next question from this session's queue, then a concept that is due for spaced repetition, then new items written from the notes on the requested (or weakest) topic. Each item keeps its reference answer and source passage; items without a valid source or that repeat the bank are dropped.
 * **quiz_review** (human in the loop, `QUIZ_APPROVAL=interrupt`): new items wait for a person to approve, edit or reject them before any student sees them. Approved items go into the quiz bank and come back in reviews.
 * **grade** scores the answer against the reference answer and source passage (0, 0.25, 0.5, 0.75, 1) with a confidence. **grade_review** (`GRADE_REVIEW=interrupt`) sends grades with confidence below `GRADE_CONFIDENCE` (0.7), or a partial-credit score in `GRADE_REVIEW_BAND` (0.5, 0.75), to a person, who accepts, changes or discards them, so a doubtful grade never changes the learner model on its own.
+* **reviewer** (`rag/reviewer.py`, the `*_check` nodes, `REVIEWER=llm` by default, `off` to skip) checks the other agents' work before it reaches the student or the learner model. It can use a different model (`REVIEWER_MODEL`) for a more independent check.
+  * **tutor_check**: free rule checks first (the reply cites a passage, and only passages that exist), then an LLM check that every claim is supported by the passages and, in Socratic mode, that the reply does not hand over the whole answer. A failing reply is sent back to the tutor with the reviewer's feedback (`REVIEW_REVISIONS`, default 1); the UI drops the streamed text on a `revise` event and shows the new reply. If it still fails, the reply gets a visible caveat and is logged for a person (`GET /review/flags`).
+  * **quiz_check**: each new item must be answerable from its source passage with a correct, supported key and an unambiguous question. Failing items are sent back for replacements once; replacements that still fail are flagged, and flagged items always go to a person in quiz_review, even with `QUIZ_APPROVAL=auto`.
+  * **grade_check**: the reviewer grades the answer itself with the same rubric. If it is more than 0.25 away, or the feedback contradicts the score, the grade goes back to the grader with the reviewer's critique. If they still disagree, the grade goes to a person with both scores (`GRADE_REVIEW=interrupt`).
 * **grade_record** updates the learner model (`rag/learner.py`): mastery per concept with Bayesian Knowledge Tracing (partial credit), and the next review date with SM-2 (1 day, 6 days, then interval x ease; a miss restarts it).
 
 Each session is a LangGraph thread with a checkpointer, so the open question, the queue and the chat history carry over between messages and paused runs can be resumed. Generating and reviewing are separate nodes because a resumed node runs again from the start: the model is not called twice when the person answers.
@@ -346,6 +351,24 @@ The model reported confidence below 0.7 on **none** of its grades, including the
 | words | 50 | 74 |
 
 The first Socratic prompt gave the whole answer away (1.0 on a smoke run); two prompt revisions brought it to 0.583 while staying faithful. Short "what is X" definitions are where it still leaks most.
+
+**Reviewer agent** (`python -m eval.run_study_eval --only reviewer`, same 54 questions, reviewer on the same model as the agents, `eval/results/phase3-reviewer.md`):
+
+| reviewer on Socratic tutor replies | before review | after review |
+|---|---|---|
+| faithfulness to the passages | 0.966 | **1.000** |
+| gives away the answer (0-1) | 0.620 | **0.481** |
+| on the 30% of replies it sent back: give-away | 0.766 | **0.297** |
+| replies with an injected unsupported claim that it flagged | | 1.000 |
+| replies still failing after one revision (flagged for a person) | | 0.000 |
+
+| reviewer on quiz items (faults injected on purpose, 45 each) | flagged |
+|---|---|
+| clean items (false alarms) | 0.044 |
+| wrong key (another topic's reference answer) | 0.956 |
+| unanswerable (another topic's question against this passage) | 0.867 |
+
+On grades the reviewer scores the labelled answers slightly better than the grader (0.974 vs 0.962 agreement, 0.926 vs 0.870 on near misses), but it changed no outcome: it sent 3.8% of grades back, every regrade then agreed with it, and the few remaining errors are near misses that both the grader and the reviewer scored as fully correct. Those are the same model's blind spot, so a reviewer on the same model cannot catch them; `REVIEWER_MODEL` can point it at a different model. The partial-credit rule (`GRADE_REVIEW_BAND`) still does the work for grades (19% to a person, half of the errors caught), and the reviewer adds no extra load on people.
 
 | learner model, 300 simulated students (no API calls) | Brier ↓ | AUC |
 |---|---|---|

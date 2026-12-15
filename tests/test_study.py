@@ -33,6 +33,7 @@ def grade_json(score, confidence, feedback="Good."):
 def session(store, responses, verdict=CORRECT, **kw):
     kw.setdefault("quiz_approval", "auto")
     kw.setdefault("grade_review", "interrupt")
+    kw.setdefault("reviewer", "off")  # the reviewer agent has its own tests (tests/test_reviewer.py)
     return StudySession(store, learner=LearnerModel(":memory:"), llm=FakeListChatModel(responses=responses),
                         grader=FixedGrader(verdict), rewriter=KeywordRewriter(), web=None, **kw)
 
