@@ -15,6 +15,7 @@
 #   items      the quiz bank: generated questions with their reference answers and sources,
 #              status pending | approved | rejected (a person approves new items)
 #   attempts   every graded answer, with who decided the grade (model or human)
+#   flags      work the reviewer agent (rag/reviewer.py) could not pass, waiting for a person
 
 import datetime as dt
 import json
@@ -103,6 +104,9 @@ class LearnerModel:
             CREATE TABLE IF NOT EXISTS attempts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, learner TEXT, item_id TEXT, concept TEXT,
                 answer TEXT, score REAL, confidence REAL, feedback TEXT, decided_by TEXT, ts TEXT);
+            CREATE TABLE IF NOT EXISTS flags (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, learner TEXT, payload TEXT,
+                status TEXT, ts TEXT);
             """)
 
     # ------------------------------------------------------------ concepts
@@ -204,3 +208,21 @@ class LearnerModel:
             if rows:
                 return self._item(rows[0])
         return None
+
+    # ------------------------------------------------------------ reviewer flags
+
+    def add_flag(self, kind: str, learner: str | None, payload: dict) -> int:
+        """Log work the reviewer could not pass (e.g. a tutor reply it could not verify) for a person."""
+        with self.lock, self.db:
+            cur = self.db.execute("INSERT INTO flags (kind, learner, payload, status, ts) VALUES (?,?,?,?,?)",
+                                  (kind, learner, json.dumps(payload), "open", _now().isoformat(timespec="seconds")))
+        return cur.lastrowid
+
+    def flags(self, status: str = "open") -> list[dict]:
+        rows = self.db.execute("SELECT * FROM flags WHERE status=? ORDER BY id", (status,)).fetchall()
+        return [{"id": r["id"], "kind": r["kind"], "learner": r["learner"], "status": r["status"], "ts": r["ts"],
+                 **json.loads(r["payload"] or "{}")} for r in rows]
+
+    def resolve_flag(self, flag_id: int) -> None:
+        with self.lock, self.db:
+            self.db.execute("UPDATE flags SET status='resolved' WHERE id=?", (flag_id,))

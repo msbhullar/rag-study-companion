@@ -11,6 +11,9 @@
 #   Grader  scores a student's answer against the item's reference answer and source passage
 #           (0, 0.25, 0.5, 0.75 or 1) and says how confident it is. Low-confidence grades are sent
 #           to a person (rag/study.py) before they change the learner model.
+#
+# A fourth agent, the reviewer (rag/reviewer.py), checks all three; each function here takes the
+# reviewer's feedback so the work can be sent back and redone.
 
 import re
 
@@ -55,12 +58,19 @@ def mastery_level(mastery: float | None) -> str:
     return "mastered" if mastery >= 0.85 else "learning"
 
 
-def tutor_messages(question: str, docs, history: list[dict], mode: str = "socratic", level: str = "new"):
+def tutor_messages(question: str, docs, history: list[dict], mode: str = "socratic", level: str = "new",
+                   draft: str | None = None, feedback: str | None = None):
+    """draft + feedback: the reviewer sent the tutor's previous reply back; rewrite it."""
     template = TUTOR_EXPLAIN if mode == "explain" else TUTOR_SOCRATIC
     messages = [SystemMessage(template.format(level=LEVELS.get(level, LEVELS["new"])))]
     for m in history:
         messages.append(HumanMessage(m["content"]) if m["role"] == "user" else AIMessage(m["content"]))
     messages.append(HumanMessage(f"Passages:\n{format_context(docs)}\n\nStudent: {question}"))
+    if draft and feedback:
+        messages.append(AIMessage(draft))
+        messages.append(SystemMessage(f"A reviewer checked your reply against the passages and found problems: {feedback}\n"
+                                      "Write the reply again for the student, following all the rules above. "
+                                      "Do not mention the reviewer."))
     return messages
 
 
@@ -73,7 +83,7 @@ Rules:
 - reference_answer: 1-2 sentences, fully supported by that passage.
 - concept: a 1-4 word topic label for the idea being tested (e.g. "sentence-window retrieval").
 - source: the number of the passage the answer comes from.
-- Do not repeat these existing questions: {existing}
+- Do not repeat these existing questions: {existing}{feedback}
 Reply with JSON only: {{"items": [{{"concept": "...", "question": "...", "reference_answer": "...", "source": 1}}, ...]}}
 
 PASSAGES:
@@ -94,12 +104,17 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9 ]", "", (text or "").lower()).strip()
 
 
-def generate_quiz_items(topic: str, docs, llm, n: int = 3, existing: list[str] | None = None) -> list[dict]:
-    """Ask the model for n items, then keep only well-formed ones that cite a real passage and are new."""
+def generate_quiz_items(topic: str, docs, llm, n: int = 3, existing: list[str] | None = None,
+                        feedback: str | None = None) -> list[dict]:
+    """Ask the model for n items, then keep only well-formed ones that cite a real passage and are new.
+
+    feedback: what the reviewer found wrong with earlier items, when it sends them back for replacements.
+    """
     if not docs:
         return []
     existing = existing or []
-    prompt = QUIZ_PROMPT.format(n=n, topic=topic, existing="; ".join(existing[-20:]) or "none",
+    note = f"\n- A reviewer rejected earlier items for these reasons; avoid them: {feedback}" if feedback else ""
+    prompt = QUIZ_PROMPT.format(n=n, topic=topic, existing="; ".join(existing[-20:]) or "none", feedback=note,
                                 passages=format_context(docs))
     reply = llm.invoke([SystemMessage("You write accurate quiz questions. Reply with JSON only."), HumanMessage(prompt)])
     data = parse_json(reply.content if isinstance(reply.content, str) else str(reply.content)) or {}
@@ -143,21 +158,26 @@ Reply with JSON only: {{"score": <number>, "confidence": <number>, "feedback": "
 QUESTION: {question}
 REFERENCE: {reference}
 SOURCE: {source}
-STUDENT ANSWER: {answer}"""
+STUDENT ANSWER: {answer}{critique}"""
 
 DONT_KNOW = re.compile(r"^\s*(i\s+(don'?t|do not)\s+know|idk|no idea|not sure|pass|\?+)\s*[.!]*\s*$", re.I)
 SCORES = (0.0, 0.25, 0.5, 0.75, 1.0)
 
 
-def grade_answer(item: dict, answer: str, llm) -> dict:
-    """-> {"score", "confidence", "feedback", "missing", "grader"}; never raises on a bad model reply."""
+def grade_answer(item: dict, answer: str, llm, critique: str | None = None) -> dict:
+    """-> {"score", "confidence", "feedback", "missing", "grader"}; never raises on a bad model reply.
+
+    critique: a reviewer disagreed with an earlier grade and sent it back; regrade with this in mind.
+    """
     if not answer.strip() or DONT_KNOW.match(answer):
         return {"score": 0.0, "confidence": 1.0, "missing": [], "grader": "rule",
                 "feedback": "No problem, that's what practice is for. Here is the answer to compare with next time."}
     source = "\n".join(s.get("text", "") for s in item.get("sources", []))[:3000] or "(none)"
+    note = (f"\n\nA reviewer questioned an earlier grade of this answer: {critique}\n"
+            "Grade again from the rubric; keep the earlier score only if you still think it is right.") if critique else ""
     reply = llm.invoke([SystemMessage("You are a fair, careful grader. Reply with JSON only."),
                         HumanMessage(GRADE_PROMPT.format(question=item["question"], reference=item["reference_answer"],
-                                                         source=source, answer=answer))])
+                                                         source=source, answer=answer, critique=note))])
     data = parse_json(reply.content if isinstance(reply.content, str) else str(reply.content)) or {}
     try:
         score = min(SCORES, key=lambda s: abs(s - float(data["score"])))
