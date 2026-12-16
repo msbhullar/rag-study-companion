@@ -60,3 +60,21 @@ def test_persists_to_file(tmp_path):
     path = str(tmp_path / "learner.db")
     LearnerModel(path).record("ana", "x", 1.0)
     assert LearnerModel(path).state("ana", "x").attempts == 1
+
+
+def test_sm2_interval_is_capped():
+    reps, interval, ease = 0, 0.0, 2.5
+    for _ in range(200):  # a long run of correct answers must not overflow the due date
+        reps, interval, ease = sm2(1.0, reps, interval, ease)
+    assert interval == 365
+
+
+def test_massed_answers_do_not_stretch_the_schedule():
+    lm = LearnerModel(":memory:")
+    for i in range(5):  # five right answers in one session
+        s = lm.record("ana", "x", 1.0, now=T0 + i * dt.timedelta(minutes=5))
+    assert (s.reps, s.interval) == (1, 1.0) and s.attempts == 5 and s.mastery > 0.9
+    s = lm.record("ana", "x", 1.0, now=T0 + dt.timedelta(days=1, hours=1))  # the spaced review counts
+    assert (s.reps, s.interval) == (2, 6.0)
+    s = lm.record("ana", "x", 0.0, now=T0 + dt.timedelta(days=2))  # a miss restarts it, even early
+    assert (s.reps, s.interval) == (0, 1.0)

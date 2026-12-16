@@ -96,6 +96,23 @@ class PgChunkStore:
             )
             return [r[0] for r in rows if r[0]]
 
+    def sample_chunks(self, limit: int = 60) -> list[Document]:
+        """Up to `limit` chunks spread evenly over every source, in reading order (for the topic map)."""
+        from sqlalchemy import text
+
+        with self.vectorstore._make_sync_session() as session:
+            collection = self.vectorstore.get_collection(session)
+            if collection is None:
+                return []
+            rows = session.execute(
+                text(
+                    "SELECT id, document, cmetadata FROM langchain_pg_embedding WHERE collection_id = :cid "
+                    "ORDER BY cmetadata->>'source', (cmetadata->>'chunk_index')::int"
+                ),
+                {"cid": str(collection.uuid)},
+            ).fetchall()
+        return [Document(page_content=r[1], metadata=r[2] or {}, id=r[0]) for r in _spread(rows, limit)]
+
 
 class MemoryChunkStore:
     def __init__(self, chunks: list[Document], embeddings=None):
@@ -118,6 +135,17 @@ class MemoryChunkStore:
 
     def get_by_ids(self, ids: list[str]) -> list[Document]:
         return [self.by_id[i] for i in ids if i in self.by_id]
+
+    def sample_chunks(self, limit: int = 60) -> list[Document]:
+        return _spread(self.chunks, limit)
+
+
+def _spread(rows: list, limit: int) -> list:
+    """`limit` items evenly spaced over rows (all of them when there are fewer)."""
+    if len(rows) <= limit:
+        return list(rows)
+    step = len(rows) / limit
+    return [rows[int(i * step)] for i in range(limit)]
 
 
 _default_store = None

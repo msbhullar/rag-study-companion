@@ -10,8 +10,11 @@
 #                    adjusts the ease factor. A failed answer (q < 3) starts the schedule over.
 #
 # Everything lives in one SQLite file (LEARNER_DB, default data/learner.db), so it survives
-# restarts without another service. Three tables:
-#   concepts   learner x concept: mastery, SM-2 state, next due time
+# restarts without another service. Tables:
+#   concepts   learner x concept: mastery, SM-2 state, next due time (the student's long-term memory)
+#   topics     the topic map the study planner (rag/planner.py) works from: each topic and the topics it
+#              builds on (prerequisites). status pending | approved | rejected: topics proposed from the
+#              notes by the model wait for a person; topics of approved quiz items are added as approved
 #   items      the quiz bank: generated questions with their reference answers and sources,
 #              status pending | approved | rejected (a person approves new items)
 #   attempts   every graded answer, with who decided the grade (model or human)
@@ -32,6 +35,9 @@ P_LEARN = float(os.getenv("BKT_P_LEARN", "0.15"))
 P_SLIP = float(os.getenv("BKT_P_SLIP", "0.1"))
 P_GUESS = float(os.getenv("BKT_P_GUESS", "0.2"))
 MASTERED = float(os.getenv("MASTERY_THRESHOLD", "0.85"))
+# Longest review interval (days). Without a cap, many correct answers in a row (e.g. a long quiz loop on one
+# concept) grow the interval geometrically until the due date overflows.
+MAX_INTERVAL = float(os.getenv("SM2_MAX_INTERVAL", "365"))
 
 
 def normalize_concept(concept: str) -> str:
@@ -55,7 +61,7 @@ def sm2(score: float, reps: int, interval: float, ease: float) -> tuple[int, flo
     if q < 3:
         reps, interval = 0, 1.0
     else:
-        interval = 1.0 if reps == 0 else 6.0 if reps == 1 else round(interval * ease, 1)
+        interval = 1.0 if reps == 0 else 6.0 if reps == 1 else min(MAX_INTERVAL, round(interval * ease, 1))
         reps += 1
     ease = max(1.3, ease + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
     return reps, interval, ease
@@ -104,6 +110,9 @@ class LearnerModel:
             CREATE TABLE IF NOT EXISTS attempts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, learner TEXT, item_id TEXT, concept TEXT,
                 answer TEXT, score REAL, confidence REAL, feedback TEXT, decided_by TEXT, ts TEXT);
+            CREATE TABLE IF NOT EXISTS topics (
+                name TEXT PRIMARY KEY, prerequisites TEXT, description TEXT, origin TEXT, status TEXT,
+                updated TEXT);
             CREATE TABLE IF NOT EXISTS flags (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, learner TEXT, payload TEXT,
                 status TEXT, ts TEXT);
@@ -126,7 +135,13 @@ class LearnerModel:
         now = now or _now()
         s = self.state(learner, concept)
         s.mastery = round(bkt_update(s.mastery, score), 4)
-        s.reps, s.interval, s.ease = sm2(score, s.reps, s.interval, s.ease)
+        if s.due and now < dt.datetime.fromisoformat(s.due) and round(max(0.0, min(1.0, score)) * 5) >= 3:
+            # A correct answer before the review is due (e.g. several questions on one concept in one
+            # session) restarts the current interval but does not lengthen it: SM-2 assumes each step is
+            # a spaced review, and massed answers would otherwise push the next review far too late.
+            pass
+        else:
+            s.reps, s.interval, s.ease = sm2(score, s.reps, s.interval, s.ease)
         s.ease = round(s.ease, 3)
         s.due = (now + dt.timedelta(days=s.interval)).isoformat(timespec="seconds")
         s.attempts += 1
@@ -178,6 +193,8 @@ class LearnerModel:
                     (item["id"], item["concept"], item["question"], item["reference_answer"],
                      json.dumps(item.get("sources", [])), status, _now().isoformat(timespec="seconds")))
                 saved.append(item)
+        if status == "approved":  # a person approved these, so their topics join the topic map
+            self.add_topics([{"name": i["concept"]} for i in saved], origin="quiz", overwrite=False)
         return saved
 
     def set_item_status(self, ids: list[str], status: str) -> None:
@@ -208,6 +225,39 @@ class LearnerModel:
             if rows:
                 return self._item(rows[0])
         return None
+
+    # ------------------------------------------------------------ topic map (for the planner)
+
+    def add_topics(self, topics: list[dict], status: str = "approved", origin: str = "manual",
+                   overwrite: bool = True) -> list[dict]:
+        """Save topics: {"name", "prerequisites": [...], "description"?}. overwrite=False keeps existing rows."""
+        saved = []
+        with self.lock, self.db:
+            for t in topics:
+                name = normalize_concept(t.get("name") or t.get("concept") or "")
+                prereqs = sorted({normalize_concept(p) for p in t.get("prerequisites") or []} - {name})
+                if not overwrite and self.db.execute("SELECT 1 FROM topics WHERE name=?", (name,)).fetchone():
+                    continue
+                row = {"name": name, "prerequisites": prereqs, "description": str(t.get("description") or "")[:300],
+                       "origin": t.get("origin") or origin, "status": t.get("status") or status}
+                self.db.execute("INSERT OR REPLACE INTO topics VALUES (?,?,?,?,?,?)",
+                                (name, json.dumps(prereqs), row["description"], row["origin"], row["status"],
+                                 _now().isoformat(timespec="seconds")))
+                saved.append(row)
+        return saved
+
+    def topics(self, status: str | None = "approved") -> list[dict]:
+        if status is None:
+            rows = self.db.execute("SELECT * FROM topics ORDER BY name").fetchall()
+        else:
+            rows = self.db.execute("SELECT * FROM topics WHERE status=? ORDER BY name", (status,)).fetchall()
+        return [{"name": r["name"], "prerequisites": json.loads(r["prerequisites"] or "[]"),
+                 "description": r["description"], "origin": r["origin"], "status": r["status"]} for r in rows]
+
+    def set_topic_status(self, names: list[str], status: str) -> None:
+        with self.lock, self.db:
+            self.db.executemany("UPDATE topics SET status=? WHERE name=?",
+                                [(status, normalize_concept(n)) for n in names])
 
     # ------------------------------------------------------------ reviewer flags
 

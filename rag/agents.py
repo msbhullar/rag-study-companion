@@ -58,11 +58,21 @@ def mastery_level(mastery: float | None) -> str:
     return "mastered" if mastery >= 0.85 else "learning"
 
 
+PREREQ_NOTE = ("\nThe study planner says this student has not got these prerequisite topics yet: {topics}. "
+               "If the question depends on them, start from them (briefly, from the passages) before building up.")
+
+
 def tutor_messages(question: str, docs, history: list[dict], mode: str = "socratic", level: str = "new",
-                   draft: str | None = None, feedback: str | None = None):
-    """draft + feedback: the reviewer sent the tutor's previous reply back; rewrite it."""
+                   draft: str | None = None, feedback: str | None = None, prereqs: list[str] | None = None):
+    """draft + feedback: the reviewer sent the tutor's previous reply back; rewrite it.
+
+    prereqs: prerequisite topics the student is not ready on yet (from the study planner, rag/planner.py).
+    """
     template = TUTOR_EXPLAIN if mode == "explain" else TUTOR_SOCRATIC
-    messages = [SystemMessage(template.format(level=LEVELS.get(level, LEVELS["new"])))]
+    system = template.format(level=LEVELS.get(level, LEVELS["new"]))
+    if prereqs:
+        system += PREREQ_NOTE.format(topics=", ".join(prereqs))
+    messages = [SystemMessage(system)]
     for m in history:
         messages.append(HumanMessage(m["content"]) if m["role"] == "user" else AIMessage(m["content"]))
     messages.append(HumanMessage(f"Passages:\n{format_context(docs)}\n\nStudent: {question}"))
