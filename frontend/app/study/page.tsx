@@ -8,6 +8,9 @@
 // The reviewer agent can also send a tutor reply back ("revise" event): the streamed text is dropped and the
 // revised reply streams in its place.
 // Both are answered with POST /study/resume.
+// The side panel shows the study planner's plan ("What to study today", GET /plan/{learner}) and mastery per
+// topic. Topics and their prerequisites can be proposed from the notes; a person approves them before the
+// planner uses them (POST /curriculum/propose, /curriculum/decide).
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +43,34 @@ interface Message {
   revised?: boolean;
 }
 
+interface PlanTask {
+  concept: string;
+  kind: "review" | "prerequisite" | "practice" | "learn" | "refresh";
+  reason: string;
+}
+
+interface Topic {
+  name: string;
+  prerequisites: string[];
+  description: string;
+}
+
+const KIND_LABEL: Record<PlanTask["kind"], string> = {
+  review: "Review",
+  prerequisite: "Catch up",
+  practice: "Practise",
+  learn: "Learn",
+  refresh: "Refresh",
+};
+
+const KIND_COLOR: Record<PlanTask["kind"], string> = {
+  review: "bg-amber-700",
+  prerequisite: "bg-purple-700",
+  practice: "bg-blue-700",
+  learn: "bg-green-700",
+  refresh: "bg-gray-700",
+};
+
 interface Concept {
   concept: string;
   mastery: number;
@@ -53,6 +84,7 @@ const AGENT_LABEL: Record<string, string> = {
   quiz: "Quiz",
   answer: "Grader",
   progress: "Progress",
+  plan: "Planner",
   skip: "Quiz",
 };
 
@@ -62,6 +94,10 @@ function newId() {
 
 export default function Study() {
   const [learnerId, setLearnerId] = useState("me");
+  const [plan, setPlan] = useState<PlanTask[]>([]);
+  const [blocked, setBlocked] = useState<{ concept: string; blocked_by: string[] }[]>([]);
+  const [pendingTopics, setPendingTopics] = useState<Topic[]>([]);
+  const [proposing, setProposing] = useState(false);
   const [sessionId] = useState(newId);
   const [mode, setMode] = useState<"socratic" | "explain">("socratic");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -77,20 +113,62 @@ export default function Study() {
 
   const refreshProgress = async (id = learnerId) => {
     try {
-      const res = await fetch(`${API_URL}/learner/${encodeURIComponent(id)}`);
-      if (res.ok) setConcepts((await res.json()).concepts);
+      const [learner, planRes, pending] = await Promise.all([
+        fetch(`${API_URL}/learner/${encodeURIComponent(id)}`),
+        fetch(`${API_URL}/plan/${encodeURIComponent(id)}`),
+        fetch(`${API_URL}/curriculum?status=pending`),
+      ]);
+      if (learner.ok) setConcepts((await learner.json()).concepts);
+      if (planRes.ok) {
+        const p = await planRes.json();
+        setPlan(p.tasks);
+        setBlocked(p.blocked);
+      }
+      if (pending.ok) setPendingTopics((await pending.json()).topics);
     } catch {
-      /* the progress panel is optional */
+      /* the side panel is optional */
     }
   };
 
-  // Load the progress panel once; later refreshes happen after each reply.
+  // The learner name is remembered in this browser, so the same student's memory loads next time.
+  // Load the side panel once; later refreshes happen after each reply.
+  // (read after the first render, so the server-rendered page and the first client render match)
   useEffect(() => {
-    fetch(`${API_URL}/learner/me`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => data && setConcepts(data.concepts))
-      .catch(() => {});
+    Promise.resolve(localStorage.getItem("learnerId") || "me").then((saved) => {
+      setLearnerId(saved);
+      refreshProgress(saved);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const proposeTopics = async () => {
+    setProposing(true);
+    try {
+      const res = await fetch(`${API_URL}/curriculum/propose`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (res.ok) setPendingTopics((await res.json()).topics);
+    } finally {
+      setProposing(false);
+    }
+  };
+
+  const decideTopics = async (decision: unknown) => {
+    await fetch(`${API_URL}/curriculum/decide`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision }),
+    });
+    refreshProgress();
+  };
+
+  const startTask = (t: PlanTask) => {
+    if (t.kind === "learn") send(`Teach me about ${t.concept}`, "tutor");
+    else if (t.kind === "review") send("quiz me", "quiz"); // the planner picks the due review from the quiz bank
+    else send(`quiz me on ${t.concept}`, "quiz");
+  };
 
   const updateLast = (fn: (m: Message) => Message) =>
     setMessages((prev) => [...prev.slice(0, -1), fn(prev[prev.length - 1])]);
@@ -243,8 +321,47 @@ export default function Study() {
         <input
           value={learnerId}
           onChange={(e) => setLearnerId(e.target.value)}
-          onBlur={() => refreshProgress()}
+          onBlur={() => {
+            localStorage.setItem("learnerId", learnerId);
+            refreshProgress();
+          }}
           className="mb-4 w-full rounded bg-gray-800 px-2 py-1"
+        />
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-medium">What to study today</h2>
+          <button onClick={() => send("What should I study today?", "plan")} className="text-xs text-blue-300">
+            Explain
+          </button>
+        </div>
+        {plan.length === 0 && (
+          <p className="mb-4 text-gray-500">Nothing planned yet. Find the topics in your notes, or ask for a quiz.</p>
+        )}
+        <ul className="mb-3 space-y-2">
+          {plan.map((t) => (
+            <li key={t.concept} className="rounded bg-gray-900 p-2">
+              <div className="flex items-center justify-between gap-2">
+                <span>
+                  <span className={`mr-2 rounded px-1.5 py-0.5 text-xs ${KIND_COLOR[t.kind]}`}>{KIND_LABEL[t.kind]}</span>
+                  {t.concept}
+                </span>
+                <button onClick={() => startTask(t)} disabled={loading} className="text-xs text-blue-300">
+                  Start
+                </button>
+              </div>
+              <div className="mt-1 text-xs text-gray-400">{t.reason}</div>
+            </li>
+          ))}
+        </ul>
+        {blocked.length > 0 && (
+          <p className="mb-3 text-xs text-gray-500">
+            Later: {blocked.map((b) => `${b.concept} (after ${b.blocked_by.join(", ")})`).join("; ")}
+          </p>
+        )}
+        <TopicReview
+          topics={pendingTopics}
+          proposing={proposing}
+          onPropose={proposeTopics}
+          onDecide={decideTopics}
         />
         <div className="mb-2 flex items-center justify-between">
           <h2 className="font-medium">Mastery</h2>
@@ -270,13 +387,53 @@ export default function Study() {
             </li>
           ))}
         </ul>
-        {concepts.some((c) => c.is_due) && (
-          <button onClick={() => send("quiz me", "quiz")} className="mt-4 w-full rounded bg-amber-700 py-1.5">
-            Review what&apos;s due
-          </button>
-        )}
       </aside>
     </main>
+  );
+}
+
+// Topics the model proposed from the notes wait here until a person approves them (with their prerequisites).
+function TopicReview({
+  topics,
+  proposing,
+  onPropose,
+  onDecide,
+}: {
+  topics: Topic[];
+  proposing: boolean;
+  onPropose: () => void;
+  onDecide: (d: unknown) => void;
+}) {
+  const [keep, setKeep] = useState<Record<string, boolean>>({});
+  if (topics.length === 0) {
+    return (
+      <button onClick={onPropose} disabled={proposing} className="mb-5 w-full rounded bg-gray-800 py-1.5 text-xs">
+        {proposing ? "Reading your notes..." : "Find topics in my notes"}
+      </button>
+    );
+  }
+  const kept = (name: string) => keep[name] ?? true;
+  return (
+    <div className="mb-5 space-y-1 rounded bg-gray-900 p-2 text-xs">
+      <p className="text-gray-300">Topics found in your notes. Untick any that are wrong:</p>
+      {topics.map((t) => (
+        <label key={t.name} className="flex items-start gap-2">
+          <input type="checkbox" checked={kept(t.name)} onChange={(e) => setKeep({ ...keep, [t.name]: e.target.checked })} />
+          <span>
+            {t.name}
+            {t.prerequisites.length > 0 && <span className="text-gray-500"> (after {t.prerequisites.join(", ")})</span>}
+          </span>
+        </label>
+      ))}
+      <div className="flex gap-2 pt-1">
+        <button onClick={() => onDecide(topics.filter((t) => kept(t.name)).map((t) => t.name))} className="rounded bg-blue-600 px-2 py-1">
+          Use selected
+        </button>
+        <button onClick={() => onDecide(false)} className="rounded bg-gray-700 px-2 py-1">
+          Reject all
+        </button>
+      </div>
+    </div>
   );
 }
 

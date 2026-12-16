@@ -53,7 +53,8 @@ rag-study-companion/
 │   ├── study.py               # Study mode: supervisor graph routing to tutor / quiz / grader + runner
 │   ├── reviewer.py            # Reviewer (critic) agent: checks tutor replies, quiz items and grades
 │   ├── agents.py              # Tutor (Socratic / explain), quiz generator and answer grader
-│   ├── learner.py             # Learner model: BKT mastery, SM-2 review schedule, quiz bank (SQLite)
+│   ├── learner.py             # Learner model: BKT mastery, SM-2 review schedule, quiz bank, topic map (SQLite)
+│   ├── planner.py             # Study planner agent: what to study today (reviews, prerequisites, weak and new topics)
 │   ├── grader.py              # Retrieval grader: LLM or heuristic, correct / ambiguous / incorrect
 │   ├── rewrite.py             # Query rewriting for the retry and the web search
 │   └── web_search.py          # Optional web search providers (Tavily) behind one interface
@@ -63,13 +64,14 @@ rag-study-companion/
 ├── chain.py                   # Minimal LCEL chain (basic retrieval -> prompt -> LLM)
 ├── memory_chain.py            # CLI chat with memory and citations
 ├── main.py                    # CLI entry point (runs memory_chain)
-├── api.py                     # FastAPI backend: /ask, /ask/resume, /ask/sync, /study, /study/resume, /learner, /quiz/items, /upload
+├── api.py                     # FastAPI backend: /ask, /ask/resume, /ask/sync, /study, /study/resume, /learner, /plan, /curriculum, /quiz/items, /upload
 ├── pipeline.py                # Dagster pipeline with 3 assets
 ├── evaluate.py                # Shortcut for `python -m eval.run_eval`
 ├── eval/
 │   ├── testset.jsonl          # 135 labelled questions (human-reviewable)
 │   ├── run_eval.py            # Runs all metrics and prints tables
 │   ├── run_study_eval.py      # Study agents: grader agreement, quiz groundedness, tutor, learner model
+│   ├── simulate_planner.py    # Study planner vs Phase 3 behaviour on simulated students (no API calls)
 │   ├── metrics.py             # Retrieval metrics
 │   ├── judge.py               # LLM-as-judge answer metrics
 │   ├── validate_testset.py    # Checks every evidence quote against the PDFs
@@ -141,20 +143,23 @@ Set `RAG_PIPELINE=baseline` to get the Phase 1 behaviour back.
                        ┌─► tutor ⇄ tutor_check ──────────────────────────────────────────┐
 START ─► supervisor ───┼─► quiz_generate ─► quiz_check ─► quiz_review ─► quiz_ask ───────┼─► finish ─► END
                        ├─► grade ────────► grade_check ─► grade_review ─► grade_record ──┤
-                       └─► progress / skip ──────────────────────────────────────────────┘
+                       └─► progress / plan / skip ───────────────────────────────────────┘
           (*_check = reviewer agent; quiz_review and grade_review can pause with interrupt())
 ```
 
-* **supervisor** routes each message. Rules by default (free and predictable): a button in the UI (`action`) wins; while a quiz question is open the next message is graded unless it asks for a hint, skips, or asks something new; "quiz me on ..." goes to the quiz; "how am I doing" to progress; everything else to the tutor. `SUPERVISOR=llm` lets the chat model classify instead.
-* **tutor** gets passages from the corrective-RAG graph (`build_crag_graph(..., with_generation=False)` used as a subgraph) and replies in **Socratic** mode: one cited hint and one guiding question, without handing over the answer. Its level adapts to the student's mastery of the closest concept. **Explain** mode gives a direct, cited explanation. "Hint" on an open quiz question asks the tutor for a hint on that question.
-* **quiz_generate** picks the next question from this session's queue, then a concept that is due for spaced repetition, then new items written from the notes on the requested (or weakest) topic. Each item keeps its reference answer and source passage; items without a valid source or that repeat the bank are dropped.
+* **supervisor** routes each message. Rules by default (free and predictable): a button in the UI (`action`) wins; while a quiz question is open the next message is graded unless it asks for a hint, skips, or asks something new; "quiz me on ..." goes to the quiz; "how am I doing" to progress; "what should I study?" to the planner; everything else to the tutor. `SUPERVISOR=llm` lets the chat model classify instead.
+* **tutor** gets passages from the corrective-RAG graph (`build_crag_graph(..., with_generation=False)` used as a subgraph) and replies in **Socratic** mode: one cited hint and one guiding question, without handing over the answer. Its level adapts to the student's mastery of the closest concept, and it is told which of that topic's prerequisites the planner thinks the student has not got yet, so it can start from them. **Explain** mode gives a direct, cited explanation. "Hint" on an open quiz question asks the tutor for a hint on that question.
+* **quiz_generate** picks the next question from this session's queue; for a plain "quiz me" it follows the planner's first task (a due review from the quiz bank, else new items on the topic it picked); for "quiz me on X" it writes new items on X, with a heads-up when X builds on something the student has not got yet. Each item keeps its reference answer and source passage; items without a valid source or that repeat the bank are dropped.
 * **quiz_review** (human in the loop, `QUIZ_APPROVAL=interrupt`): new items wait for a person to approve, edit or reject them before any student sees them. Approved items go into the quiz bank and come back in reviews.
 * **grade** scores the answer against the reference answer and source passage (0, 0.25, 0.5, 0.75, 1) with a confidence. **grade_review** (`GRADE_REVIEW=interrupt`) sends grades with confidence below `GRADE_CONFIDENCE` (0.7), or a partial-credit score in `GRADE_REVIEW_BAND` (0.5, 0.75), to a person, who accepts, changes or discards them, so a doubtful grade never changes the learner model on its own.
 * **reviewer** (`rag/reviewer.py`, the `*_check` nodes, `REVIEWER=llm` by default, `off` to skip) checks the other agents' work before it reaches the student or the learner model. It can use a different model (`REVIEWER_MODEL`) for a more independent check.
   * **tutor_check**: free rule checks first (the reply cites a passage, and only passages that exist), then an LLM check that every claim is supported by the passages and, in Socratic mode, that the reply does not hand over the whole answer. A failing reply is sent back to the tutor with the reviewer's feedback (`REVIEW_REVISIONS`, default 1); the UI drops the streamed text on a `revise` event and shows the new reply. If it still fails, the reply gets a visible caveat and is logged for a person (`GET /review/flags`).
   * **quiz_check**: each new item must be answerable from its source passage with a correct, supported key and an unambiguous question. Failing items are sent back for replacements once; replacements that still fail are flagged, and flagged items always go to a person in quiz_review, even with `QUIZ_APPROVAL=auto`.
   * **grade_check**: the reviewer grades the answer itself with the same rubric. If it is more than 0.25 away, or the feedback contradicts the score, the grade goes back to the grader with the reviewer's critique. If they still disagree, the grade goes to a person with both scores (`GRADE_REVIEW=interrupt`).
-* **grade_record** updates the learner model (`rag/learner.py`): mastery per concept with Bayesian Knowledge Tracing (partial credit), and the next review date with SM-2 (1 day, 6 days, then interval x ease; a miss restarts it).
+* **grade_record** updates the learner model (`rag/learner.py`): mastery per concept with Bayesian Knowledge Tracing (partial credit), and the next review date with SM-2 (1 day, 6 days, then interval x ease, at most a year; a miss restarts it; a right answer before the review is due restarts the current interval instead of lengthening it, so several questions in one sitting do not push the next review weeks out).
+* **plan** is the study planner agent (`rag/planner.py`). From the learner model and the topic map it builds "what to study today", one task per topic, in this order: reviews that are due (most overdue first), prerequisites the student is missing for a topic they are stuck on or about to start (the deepest one first), weak topics (weakest first), new topics whose prerequisites are ready (ones that unlock the most first), then optional refreshes of mastered topics. Topics whose prerequisites are not ready (mastery below `PREREQ_READY`, 0.6, or a review of them is due) wait, and the plan says what they wait for. It is plain rules over the learner model: free, predictable and tested. The plan is on the side panel of `/study` (`GET /plan/{learner}`), and it steers the tutor and the quiz as above.
+
+**Long-term memory.** Everything the app knows about a student is in `data/learner.db` (SQLite), keyed by the learner name: mastery and review schedule per topic, every graded answer, and the topic map. It survives restarts and new sessions, and the study page remembers the learner name in the browser. (The chat transcript of a session is still in memory only.) The topic map comes from topics of approved quiz items, topics a person adds (`POST /curriculum/topics`, cycles are refused), and topics the model finds in the notes with their prerequisites (`POST /curriculum/propose`, "Find topics in my notes" on the study page); proposed topics wait for a person to approve or untick them (`POST /curriculum/decide`) before the planner uses them.
 
 Each session is a LangGraph thread with a checkpointer, so the open question, the queue and the chat history carry over between messages and paused runs can be resumed. Generating and reviewing are separate nodes because a resumed node runs again from the start: the model is not called twice when the person answers.
 
@@ -375,6 +380,18 @@ On grades the reviewer scores the labelled answers slightly better than the grad
 | BKT mastery | 0.161 | 0.794 |
 | running average | 0.215 | 0.754 |
 
+**Study planner** (`python -m eval.simulate_planner`, no API calls, about 20 seconds; the model is in the file header, results in `eval/results/planner-sim.md`). 200 simulated students with hidden memories that are learned (only once the prerequisites are remembered) and forgotten over time, a 12-topic RAG course with prerequisites, 6 questions a day for 30 days. Each policy chooses the next topic from what the app can see (the real learner model):
+
+| policy | retained day 7 | retained day 14 | retained day 30 | learned day 30 | wasted questions |
+|---|---|---|---|---|---|
+| planner | 32.3% | 53.3% | **90.0%** | 99.5% | 6.0% |
+| Phase 3 "quiz me", student picks new topics at random | 14.3% | 27.1% | 59.4% | 75.4% | 54.4% |
+| Phase 3 "quiz me", student picks new topics in syllabus order | 33.3% | 54.7% | 87.8% | 99.4% | 4.6% |
+| syllabus order, no reviews | 14.7% | 13.6% | 29.3% | 86.9% | 61.6% |
+| random topic | 14.4% | 26.2% | 53.4% | 79.2% | 49.5% |
+
+*Retained*: expected share of topics the student would answer from memory (± about 1-3 points, 95% CI). *Wasted*: questions on a topic whose prerequisites the student did not remember. The planner gets students to the same place as a careful student who already knows the right order (about 1 point behind in the first two weeks, +2.2 ± 1.1 points by day 30), and far ahead of one who does not (+30.6 ± 2.8 points, 98% of students better off), because it knows the prerequisites and keeps reviews coming. It is a simulation with assumed parameters, not a study with real students.
+
 ## Tests
 
 ```bash
@@ -406,7 +423,8 @@ cd frontend && npm run dev
 - Add user authentication
 - Support multiple document collections per user
 - Hybrid retrieval (BM25 + vectors) and re-ranking with a cross-encoder model
-- Persist study sessions across API restarts (a SQLite or Postgres LangGraph checkpointer instead of the in-memory one)
+- Persist study sessions (chat transcript, open question) across API restarts (a SQLite or Postgres LangGraph checkpointer instead of the in-memory one); the learner's memory already persists
+- Log in students instead of trusting the learner name typed on the study page
 - Fit the BKT parameters to real student answers once there are enough of them
 - Deploy to AWS/GCP with persistent volumes
 

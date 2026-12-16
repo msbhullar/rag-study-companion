@@ -227,3 +227,54 @@ def test_needs_review_rules():
     assert not needs_review({"score": 0.0, "confidence": 0.9, "grader": "llm"})
     assert not needs_review({"score": 0.0, "confidence": 1.0, "grader": "rule"})
     assert not needs_review({"score": 0.5, "confidence": 0.9, "grader": "llm"}, band=review_band(""))
+
+
+# ---------------------------------------------------------------- the study planner in the graph
+
+def with_topic_map(s):
+    s.learner.add_topics([{"name": "neural networks"},
+                          {"name": "activation functions", "prerequisites": ["neural networks"]}])
+    return s
+
+
+def test_what_should_i_study_goes_to_the_planner(store):
+    assert rule_route({"message": "What should I study today?"}) == "plan"
+    assert rule_route({"message": "what's due?"}) == "plan"
+    s = with_topic_map(session(store, []))
+    r = s.invoke("What should I study today?", learner_id="ana")
+    assert r["agent"] == "plan" and r["plan"]["tasks"][0]["concept"] == "neural networks"
+    assert "Learn neural networks" in r["reply"] and "activation functions* waits" in r["reply"]
+
+
+def test_plain_quiz_me_follows_the_plan(store):
+    s = with_topic_map(session(store, [items_json("What are neural networks made of?")]))
+    r = s.invoke("quiz me", learner_id="ana", session_id="p1")
+    assert r["current_item"]["concept"] == "neural networks"  # filed under the planner's topic label
+    assert r["reply"].startswith("_Planner: start *neural networks*")
+    assert [i["concept"] for i in s.learner.items()] == ["neural networks"]
+
+
+def test_plain_quiz_me_reviews_what_is_due_first(store):
+    import datetime as dt
+
+    s = with_topic_map(session(store, []))
+    [item] = s.learner.add_items([{"concept": "neural networks", "question": "Q?", "reference_answer": "A"}],
+                                 status="approved")
+    s.learner.record("ana", "neural networks", 1.0, item_id=item["id"],
+                     now=dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=3))
+    r = s.invoke("quiz me", learner_id="ana", session_id="p2")
+    assert r["current_item"]["id"] == item["id"] and "_Planner: review overdue" in r["reply"]
+
+
+def test_quiz_on_a_topic_with_missing_prerequisites_warns(store):
+    s = with_topic_map(session(store, [items_json("Why do neurons need activation functions?")]))
+    r = s.invoke("quiz me on activation functions", learner_id="ana", session_id="p3")
+    assert "Heads-up: *activation functions* builds on neural networks" in r["reply"]
+    assert r["current_item"]["question"].startswith("Why do neurons")
+
+
+def test_tutor_is_told_about_missing_prerequisites(store):
+    s = with_topic_map(session(store, ["Think about what a neuron does [1]. What happens without it?"]))
+    r = s.invoke("What does an activation function do?", learner_id="ana")
+    assert "tutor: planner says prerequisites not ready: neural networks" in r["trace"]
+    assert r["tutor_prereqs"] == ["neural networks"]

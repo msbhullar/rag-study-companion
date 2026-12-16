@@ -22,6 +22,12 @@
 #   POST /study/resume  {"session_id", "decision": true | false | [ids or edited items] | {"score", "feedback"}}
 #   POST /study/sync    same as /study, one JSON object
 #   GET  /learner/{learner_id}   mastery per concept and what is due for review
+#   GET  /plan/{learner_id}?limit=5   the study planner's plan: what to study today, and why
+#   GET  /curriculum?status=approved|pending|rejected|all   the topic map (topics and their prerequisites)
+#   POST /curriculum/propose   {"max_chunks": 60}: the model proposes topics and prerequisites from the
+#                              notes; they are saved as pending until a person decides
+#   POST /curriculum/decide    {"decision": true | false | [names or {"name", "prerequisites"}]}
+#   POST /curriculum/topics    {"name", "prerequisites": [...], "description"?}: a person adds or edits a topic
 #   GET  /quiz/items?status=approved|pending|rejected   the quiz bank
 #   GET  /review/flags?status=open|resolved   tutor replies the reviewer agent could not verify
 #   POST /review/flags/{id}/resolve
@@ -89,6 +95,20 @@ class StudyRequest(BaseModel):
 class StudyResumeRequest(BaseModel):
     session_id: str
     decision: bool | list[str | dict] | dict = True
+
+
+class TopicRequest(BaseModel):
+    name: str
+    prerequisites: list[str] = Field(default_factory=list)
+    description: str = ""
+
+
+class ProposeRequest(BaseModel):
+    max_chunks: int = Field(60, ge=1, le=300)
+
+
+class TopicDecision(BaseModel):
+    decision: bool | list[str | dict] = True
 
 
 class ResumeRequest(BaseModel):
@@ -159,6 +179,55 @@ def study_sync(request: StudyRequest):
 @app.get("/learner/{learner_id}")
 def learner(learner_id: str):
     return get_study().learner.summary(learner_id)
+
+
+@app.get("/plan/{learner_id}")
+def plan(learner_id: str, limit: int = 5):
+    return get_study().planner.plan(learner_id, limit=max(1, min(limit, 20)))
+
+
+@app.get("/curriculum")
+def curriculum(status: str = "approved"):
+    if status not in ("approved", "pending", "rejected", "all"):
+        raise HTTPException(status_code=400, detail="status must be approved, pending, rejected or all")
+    return {"topics": get_study().learner.topics(None if status == "all" else status)}
+
+
+@app.post("/curriculum/propose")
+def curriculum_propose(request: ProposeRequest):
+    """The model reads a sample of the notes and proposes topics with prerequisites, for a person to approve."""
+    from rag.config import get_llm
+    from rag.planner import propose_topics
+
+    study = get_study()
+    docs = study.store.sample_chunks(request.max_chunks)
+    if not docs:
+        raise HTTPException(status_code=400, detail="No notes ingested yet")
+    approved = {t["name"] for t in study.learner.topics("approved")}
+    proposed = [t for t in propose_topics(docs, get_llm(), known=sorted(approved)) if t["name"] not in approved]
+    study.learner.add_topics(proposed, status="pending", origin="notes")
+    return {"topics": study.learner.topics("pending")}
+
+
+@app.post("/curriculum/decide")
+def curriculum_decide(request: TopicDecision):
+    from rag.planner import decide_topics
+
+    return decide_topics(get_study().learner, request.decision)
+
+
+@app.post("/curriculum/topics")
+def curriculum_topic(request: TopicRequest):
+    from rag.learner import normalize_concept
+    from rag.planner import creates_cycle
+
+    study = get_study()
+    name = normalize_concept(request.name)
+    prereqs = [normalize_concept(p) for p in request.prerequisites]
+    if creates_cycle(study.planner.topic_map(), name, prereqs):
+        raise HTTPException(status_code=400, detail="Those prerequisites would make the topic depend on itself")
+    return study.learner.add_topics([{"name": name, "prerequisites": prereqs, "description": request.description}],
+                                    status="approved", origin="manual")[0]
 
 
 @app.get("/quiz/items")

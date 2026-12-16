@@ -1,12 +1,13 @@
 # rag/study.py
 # Study mode: a LangGraph supervisor that routes each student message to one of three agents
 # (rag/agents.py), all reading the notes through the corrective RAG graph (rag/crag.py), and keeps
-# a learner model (rag/learner.py) up to date.
+# a learner model (rag/learner.py) up to date. A fifth agent, the study planner (rag/planner.py), decides
+# what the student should study next from that model, and steers the tutor and the quiz.
 #
 #                        +--> tutor <--> tutor_check -------------------------------------+
 #   START -> supervisor -+--> quiz_generate -> quiz_check -> quiz_review -> quiz_ask ------+--> finish -> END
 #                        +--> grade ---------> grade_check -> grade_review -> grade_record -+
-#                        +--> progress -------------------------------------------------------+
+#                        +--> progress / plan ------------------------------------------------+
 #
 #   supervisor     picks the agent. Rules by default (free and predictable): an explicit `action`
 #                  from the UI wins; while a quiz question is open the next message is graded
@@ -14,9 +15,14 @@
 #                  to the quiz; "how am I doing" to progress; anything else to the tutor.
 #                  SUPERVISOR=llm lets the chat model classify instead (rules are the fallback).
 #   tutor          Socratic hint + guiding question (or a direct explanation in "explain" mode),
-#                  adapted to the student's mastery of the closest concept.
-#   quiz_generate  next question from: the session's queue, a concept due for spaced repetition,
-#                  or new items written from the notes on the requested (or weakest) topic.
+#                  adapted to the student's mastery of the closest concept, and told which of its
+#                  prerequisites the planner thinks the student has not got yet.
+#   quiz_generate  next question from: the session's queue, or, for a plain "quiz me", the planner's
+#                  first task (a due review from the quiz bank, else new items on the topic it picked);
+#                  or new items written from the notes on the requested topic (with a heads-up when
+#                  that topic builds on something the student has not got yet).
+#   plan           the study planner: "what should I study?" -> today's plan (reviews due, prerequisites
+#                  to catch up on, weak topics, new topics that are unlocked).
 #   quiz_review    human in the loop: QUIZ_APPROVAL=interrupt (default) pauses the graph with
 #                  interrupt() so a person approves, edits or rejects new items before students see
 #                  them. Approved items go to the quiz bank and are reused for reviews.
@@ -64,15 +70,18 @@ from rag.crag import _token_text, build_crag_graph, cited_refs
 from rag.generation import NO_ANSWER, normalize_history, sources_from_docs
 from rag.grader import parse_json
 from rag.learner import LearnerModel, normalize_concept
+from rag.planner import Planner, describe_plan
 from rag.reviewer import AGREE_WITHIN, review_grade, review_quiz_items, review_tutor
 
 NO_TOPIC = 'What topic would you like to be quizzed on? For example: "quiz me on sentence-window retrieval".'
-AGENTS = ("tutor", "quiz", "answer", "progress")
+KIND_NOTE = {"review": "review", "prerequisite": "catch up on", "practice": "practise", "learn": "start"}
+AGENTS = ("tutor", "quiz", "answer", "progress", "plan")
 UNVERIFIED_NOTE = ("_Note: I couldn't fully verify this reply against your notes, so I've flagged it for a person to "
                    "check. Please double-check it in the cited passages._")
 QUIZ_RE = re.compile(r"\b(quiz|test me|drill me|practice questions?|flashcards?|ask me (a|some) questions?)\b", re.I)
-PROGRESS_RE = re.compile(r"\b(my progress|progress report|mastery|how am i doing|what should i (study|review)|"
-                         r"what'?s due|what is due|my stats)\b", re.I)
+PROGRESS_RE = re.compile(r"\b(my progress|progress report|mastery|how am i doing|my stats)\b", re.I)
+PLAN_RE = re.compile(r"\b(what should i (study|review|learn|do|work on)( next| today)?|study plan|plan for today|"
+                     r"what'?s next|what is next|what to study|what'?s due|what is due|where should i start)\b", re.I)
 HINT_RE = re.compile(r"^\s*(hint|give me a hint|can i (get|have) a hint|i'?m stuck|i am stuck|help)\b", re.I)
 SKIP_RE = re.compile(r"^\s*(skip|next( question)?|pass on this)\s*[.!]*\s*$", re.I)
 NEW_REQUEST_RE = re.compile(r"^\s*(explain|what is|what are|what's|how does|how do|why does|why do|tell me|teach me|"
@@ -80,10 +89,11 @@ NEW_REQUEST_RE = re.compile(r"^\s*(explain|what is|what are|what's|how does|how 
 
 ROUTER_PROMPT = """Route a student's message in a study app to one agent.
 tutor: they ask a question or want something explained. quiz: they want to be quizzed or practise.
-answer: they are answering the open quiz question. progress: they ask about their progress or what to study.
+answer: they are answering the open quiz question. progress: they ask how they are doing.
+plan: they ask what to study or review next.
 Open quiz question: {item}
 Message: {message}
-Reply with JSON only: {{"agent": "tutor" | "quiz" | "answer" | "progress"}}"""
+Reply with JSON only: {{"agent": "tutor" | "quiz" | "answer" | "progress" | "plan"}}"""
 
 
 class StudyState(TypedDict, total=False):
@@ -110,6 +120,10 @@ class StudyState(TypedDict, total=False):
     tutor_question: str         # what the tutor answered (the quiz question for a hint)
     tutor_mode: str
     tutor_level: str
+    tutor_prereqs: list[str]    # prerequisites the planner says the student has not got yet
+    plan: dict | None           # the planner's plan this turn
+    topic_concept: str | None   # the topic-map label new quiz items are filed under
+    plan_note: str              # what the planner adds to a quiz question (why this topic, or a heads-up)
     review: dict | None         # the reviewer's latest verdict this turn
     revisions: int              # how many times the reviewer sent the tutor's reply back
 
@@ -119,6 +133,8 @@ def rule_route(state: StudyState) -> str:
     if action in AGENTS or action in ("hint", "skip"):
         return action
     msg = state.get("message") or ""
+    if PLAN_RE.search(msg):
+        return "plan"
     if PROGRESS_RE.search(msg):
         return "progress"
     if QUIZ_RE.search(msg):
@@ -138,6 +154,7 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
                       quiz_approval: str = "interrupt", grade_review: str = "interrupt",
                       grade_confidence: float = 0.7, review_scores: tuple = (0.5, 0.75), quiz_size: int = 3, router: str = "rules",
                       reviewer: str = "llm", review_revisions: int = 1, reviewer_llm=None, checkpointer=None):
+    planner = Planner(learner)
     retrieve_graph = build_crag_graph(store, llm=llm, grader=grader, rewriter=rewriter, web=web,
                                       approval="auto", with_generation=False)
 
@@ -173,11 +190,11 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         get_stream_writer()({"type": "agent", "agent": route})
         return {"agent": route, "history": normalize_history(state.get("history")), "reply": "", "sources": [],
                 "cited": [], "grade": None, "new_items": [], "topic": "", "trace": [f"supervisor: {route}"],
-                "notes": [], "review": None, "revisions": 0,
+                "notes": [], "review": None, "revisions": 0, "plan": None, "plan_note": "", "tutor_prereqs": [], "topic_concept": None,
                 "queue": state.get("queue") or [], "current_item": state.get("current_item")}
 
     def after_supervisor(state: StudyState) -> str:
-        return {"quiz": "quiz_generate", "answer": "grade", "progress": "progress", "skip": "skip"}.get(
+        return {"quiz": "quiz_generate", "answer": "grade", "progress": "progress", "skip": "skip", "plan": "plan"}.get(
             state["agent"], "tutor")
 
     # ------------------------------------------------------------ tutor
@@ -190,7 +207,8 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
             docs, sources, n = state["notes"], state["sources"], state.get("revisions", 0) + 1
             write({"type": "revise", "agent": "tutor", "issues": review["issues"]})
             messages = tutor_messages(state["tutor_question"], docs, state["history"], state["tutor_mode"],
-                                      state["tutor_level"], draft=state["reply"], feedback=review["feedback"])
+                                      state["tutor_level"], draft=state["reply"], feedback=review["feedback"],
+                                      prereqs=state.get("tutor_prereqs"))
             text = stream_reply(messages, write)
             valid = {x["n"] for x in sources}
             return {"reply": text, "cited": [r for r in cited_refs(text) if r in valid], "revisions": n,
@@ -200,12 +218,18 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         question = item["question"] if hint else state["message"]
         st = find_notes(question, state["history"])
         docs = st.get("docs", []) if st.get("route") != "abstain" else []
-        known = {c.concept: c.mastery for c in learner.concepts(state["learner_id"])}
-        concept = (item or {}).get("concept") if hint else match_concept(list(known), st["standalone_question"])
-        level = mastery_level(known.get(concept))
+        lid = state["learner_id"]
+        states = {c.concept: c for c in learner.concepts(lid)}
+        graph = planner.topic_map(lid)
+        concept = (item or {}).get("concept") if hint else match_concept(list(graph), st["standalone_question"])
+        level = mastery_level(states[concept].mastery if concept in states else None)
+        prereqs = planner.unmet(lid, concept, graph, states) if concept else []
         sources = sources_from_docs(docs)
-        write({"type": "sources", "sources": sources, "route": st.get("route"), "concept": concept, "level": level})
+        write({"type": "sources", "sources": sources, "route": st.get("route"), "concept": concept, "level": level,
+               "prerequisites": prereqs})
         trace = state["trace"] + st.get("trace", []) + [f"tutor: mode {state.get('mode') or 'socratic'}, level {level}"]
+        if prereqs:
+            trace.append(f"tutor: planner says prerequisites not ready: {', '.join(prereqs)}")
         if not docs:
             text = NO_ANSWER
             say(text)
@@ -216,10 +240,11 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
             mode = "socratic"
         else:
             msg, mode = state["message"], state.get("mode") or os.getenv("TUTOR_MODE", "socratic")
-        text = stream_reply(tutor_messages(msg, docs, state["history"], mode, level), write)
+        text = stream_reply(tutor_messages(msg, docs, state["history"], mode, level, prereqs=prereqs), write)
         valid = {s["n"] for s in sources}
         return {"reply": text, "sources": sources, "cited": [r for r in cited_refs(text) if r in valid], "trace": trace,
-                "notes": docs, "tutor_question": msg, "tutor_mode": mode, "tutor_level": level}
+                "notes": docs, "tutor_question": msg, "tutor_mode": mode, "tutor_level": level,
+                "tutor_prereqs": prereqs}
 
     def stream_reply(messages, write) -> str:
         text = ""
@@ -261,12 +286,25 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
         if state.get("queue"):
             return {"trace": state["trace"] + ["quiz: next item from this session's queue"]}
         topic = extract_topic(state["message"]) if state.get("message") else ""
+        graph = planner.topic_map(lid)
+        note, canonical = "", None
         if not topic:
-            review = learner.next_review_item(lid)
-            if review:
-                return {"queue": [review], "trace": state["trace"] + [f"quiz: spaced-repetition review of {review['concept']!r}"]}
-            weakest = learner.summary(lid)["weakest"]
-            topic = weakest[0] if weakest else ""
+            # No topic asked for: follow the study planner (due reviews, prerequisites, weak topics, new topics).
+            task = planner.next_task(lid)
+            if task and task["kind"] == "review":
+                review = learner.next_review_item(lid)
+                if review:
+                    return {"queue": [review], "plan_note": f"_Planner: {task['reason']} for {review['concept']}._",
+                            "trace": state["trace"] + [f"quiz: planner -> spaced-repetition review of {review['concept']!r}"]}
+            if task:
+                topic = canonical = task["concept"]
+                note = f"_Planner: {KIND_NOTE[task['kind']]} *{topic}* ({task['reason']})._"
+        elif normalize_concept(topic) in graph:
+            canonical = normalize_concept(topic)
+            unmet = planner.unmet(lid, canonical, graph)
+            if unmet:
+                note = (f"_Heads-up: *{canonical}* builds on {', '.join(unmet)}, which you haven't got yet. "
+                        f"If this feels hard, say \"teach me about {unmet[0]}\"._")
         if not topic:
             say(NO_TOPIC)
             return {"reply": NO_TOPIC,
@@ -279,8 +317,10 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
                     "trace": state["trace"] + st.get("trace", []) + ["quiz: notes do not cover the topic"]}
         existing = [i["question"] for i in learner.items() + learner.items(status="pending")]
         items = generate_quiz_items(topic, st["docs"], model(), n=quiz_size, existing=existing)
+        if canonical:  # keep the planner's topic label so mastery is tracked against the topic map
+            items = [{**i, "concept": canonical} for i in items]
         items = learner.add_items(items, status="pending")
-        return {"topic": topic, "new_items": items, "notes": st["docs"],
+        return {"topic": topic, "topic_concept": canonical, "new_items": items, "notes": st["docs"], "plan_note": note,
                 "trace": state["trace"] + st.get("trace", []) + [f"quiz: generated {len(items)} items on {topic!r}"]}
 
     def after_generate(state: StudyState) -> str:
@@ -302,6 +342,8 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
             existing = [i["question"] for i in learner.items() + learner.items(status="pending")]
             new = generate_quiz_items(state.get("topic") or "", state["notes"], model(), n=len(failing),
                                       existing=existing, feedback=feedback)
+            if state.get("topic_concept"):
+                new = [{**i, "concept": state["topic_concept"]} for i in new]
             new_reviews = review_quiz_items(new, critic())
             learner.set_item_status([it["id"] for it, _ in failing], "rejected")
             new = learner.add_items(new, status="pending")
@@ -349,6 +391,8 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
             return {}
         item, rest = state["queue"][0], state["queue"][1:]
         text = f"**Quiz ({item['concept']}):** {item['question']}"
+        if state.get("plan_note"):
+            text = state["plan_note"] + "\n\n" + text
         get_stream_writer()({"type": "quiz_item", "item": {k: item[k] for k in ("id", "concept", "question")},
                              "remaining": len(rest)})
         say(text)
@@ -447,11 +491,20 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
             rows = [f"- {c['concept']}: {c['mastery']:.0%}{' (mastered)' if c['mastered'] else ''}"
                     f"{' - due for review' if c['is_due'] else ''}" for c in summary["concepts"]]
             text = (f"You've mastered {summary['mastered']} of {len(summary['concepts'])} topics.\n\n" + "\n".join(rows))
-            if summary["weakest"]:
-                text += f"\n\nI'd focus on *{summary['weakest'][0]}* next. Say \"quiz me\" to practise it."
+            task = planner.next_task(state["learner_id"])
+            if task:
+                text += f"\n\nNext I'd {KIND_NOTE[task['kind']]} *{task['concept']}* ({task['reason']}). Say \"quiz me\" to start."
         get_stream_writer()({"type": "progress", "summary": summary})
         say(text)
         return {"reply": text}
+
+    def plan(state: StudyState):
+        p = planner.plan(state["learner_id"])
+        text = describe_plan(p)
+        get_stream_writer()({"type": "plan", "plan": p})
+        say(text)
+        return {"reply": text, "plan": p, "trace": state["trace"] + [
+            "plan: " + (", ".join(f"{t['kind']} {t['concept']}" for t in p["tasks"]) or "nothing to do")]}
 
     def skip(state: StudyState):
         item = state.get("current_item")
@@ -475,10 +528,10 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
                      ("quiz_generate", quiz_generate), ("quiz_check", quiz_check),
                      ("quiz_review", quiz_review), ("quiz_ask", quiz_ask), ("grade", grade), ("grade_check", grade_check),
                      ("grade_review", grade_review_node), ("grade_record", grade_record),
-                     ("progress", progress), ("skip", skip), ("finish", finish)]:
+                     ("progress", progress), ("plan", plan), ("skip", skip), ("finish", finish)]:
         g.add_node(name, fn)
     g.add_edge(START, "supervisor")
-    g.add_conditional_edges("supervisor", after_supervisor, ["tutor", "quiz_generate", "grade", "progress", "skip"])
+    g.add_conditional_edges("supervisor", after_supervisor, ["tutor", "quiz_generate", "grade", "progress", "plan", "skip"])
     g.add_conditional_edges("quiz_generate", after_generate, ["quiz_check", "quiz_ask", "finish"])
     g.add_conditional_edges("quiz_check", after_quiz_check, ["quiz_review", "quiz_ask", "finish"])
     g.add_edge("quiz_review", "quiz_ask")
@@ -489,7 +542,7 @@ def build_study_graph(store, learner: LearnerModel, llm=None, grader=None, rewri
     g.add_conditional_edges("tutor_check", after_tutor_check, ["tutor", "finish"])
     g.add_edge("grade_review", "grade_record")
     g.add_edge("grade_record", "finish")
-    for name in ("progress", "skip"):
+    for name in ("progress", "plan", "skip"):
         g.add_edge(name, "finish")
     g.add_edge("finish", END)
     return g.compile(checkpointer=checkpointer or InMemorySaver())
@@ -521,7 +574,9 @@ class StudySession:
                  web="default", **kwargs):
         from rag.web_search import get_web_search
 
+        self.store = store
         self.learner = learner or LearnerModel()
+        self.planner = Planner(self.learner)
         kwargs.setdefault("quiz_approval", os.getenv("QUIZ_APPROVAL", "interrupt").lower())
         kwargs.setdefault("grade_review", os.getenv("GRADE_REVIEW", "interrupt").lower())
         kwargs.setdefault("grade_confidence", float(os.getenv("GRADE_CONFIDENCE", "0.7")))
