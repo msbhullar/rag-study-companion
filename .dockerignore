@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.tmp_dagster*
+data/
+frontend/
+eval/results/
+eval/candidates.jsonl
+*.png
+.DS_Store

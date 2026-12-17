@@ -1,5 +1,7 @@
 # RAG Study Companion
 
+[![CI](https://github.com/msbhullar/rag-study-companion/actions/workflows/ci.yml/badge.svg)](https://github.com/msbhullar/rag-study-companion/actions/workflows/ci.yml)
+
 An AI-powered study assistant that lets you upload PDF study materials and ask natural language questions about them. Built with a production-grade RAG (Retrieval-Augmented Generation) pipeline featuring advanced retrieval strategies, conversational memory, pipeline orchestration, and a real-time chat interface.
 
 ---
@@ -34,7 +36,8 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 | Pipeline Orchestration | Dagster |
 | Backend API | FastAPI + Uvicorn |
 | Frontend | Next.js 16 + React 19 + Tailwind CSS 4 |
-| Database container | Docker (`pgvector/pgvector` image) |
+| Containers | Docker + Docker Compose (`pgvector/pgvector`, API and web images) |
+| CI/CD | GitHub Actions (tests, retrieval regression gate on pgvector, image builds to GHCR) |
 | Testing | pytest |
 
 ---
@@ -75,10 +78,15 @@ rag-study-companion/
 │   ├── metrics.py             # Retrieval metrics
 │   ├── judge.py               # LLM-as-judge answer metrics
 │   ├── validate_testset.py    # Checks every evidence quote against the PDFs
+│   ├── check_regression.py    # CI gate: fails if a run drops below eval/thresholds.json
+│   ├── thresholds.json        # Minimum retrieval scores CI accepts
 │   ├── generate_testset.py    # Drafts new questions from your own PDFs for review
 │   └── results/               # Saved runs (baseline.md = Phase 1, crag-heuristic.md = corrective RAG)
 ├── tests/                     # pytest unit tests (no database or API key needed)
 ├── frontend/                  # Next.js UI: Q&A chat (app/page.tsx) and study mode (app/study/page.tsx)
+├── .github/workflows/ci.yml   # CI: tests, retrieval eval on pgvector, frontend build, Docker images
+├── Dockerfile                 # API image (frontend/Dockerfile for the web image)
+├── docker-compose.yml         # db + api + web (+ one-off ingest)
 ├── .env.example               # Copy to .env
 └── requirements.txt
 ```
@@ -398,6 +406,59 @@ On grades the reviewer scores the labelled answers slightly better than the grad
 pytest -q
 ```
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and push to `main`:
+
+| job | what it checks |
+|---|---|
+| Unit tests | `pytest` and `python -m eval.validate_testset` (every evidence quote is still in the PDFs) |
+| Retrieval eval (pgvector) | Starts Postgres + pgvector as a service, ingests the PDFs with `ingest.py`, runs `python -m eval.run_eval --store pg --skip-answers` (retrieval metrics and corrective-RAG routing with the heuristic grader, no API key needed) and fails if any metric drops below the floors in `eval/thresholds.json` (`python -m eval.check_regression`). The results table is posted as the job summary and uploaded as an artifact |
+| Frontend | `npm ci`, `npm run lint`, `npm run build` |
+| Docker images | Builds the `api` and `web` images; pushes them to GHCR from `main` only |
+| Answer eval (manual) | Run the workflow by hand with **answers** ticked to get LLM-judged answer metrics. Needs an `OPENAI_API_KEY` repository secret and costs API credits |
+
+If a change lowers a metric on purpose (for example a smaller context for a large precision gain),
+update `eval/thresholds.json` in the same pull request and say why. Raise the floors when retrieval improves.
+
+---
+
+## Run with Docker
+
+The whole app (Postgres + pgvector, FastAPI backend, Next.js frontend) runs with Docker Compose:
+
+```bash
+cp .env.example .env               # add OPENAI_API_KEY; DATABASE_URL is set by compose
+docker compose up -d --build       # db, api (http://localhost:8000/docs) and web (http://localhost:3000)
+docker compose run --rm ingest     # first run only: load the bundled PDFs (or pass your own paths)
+```
+
+The API image uses CPU-only PyTorch and downloads the embedding model at build time, so containers start
+without calling Hugging Face. The learner database (`/app/data`) and Postgres data live in named volumes.
+
+---
+
+## Deploy
+
+The two images are built by CI on every pull request and pushed to GitHub Container Registry on every
+merge to `main`: `ghcr.io/msbhullar/rag-study-companion-api` and `ghcr.io/msbhullar/rag-study-companion-web`
+(tagged `latest` and `sha-<commit>`). Any host that runs containers can serve them:
+
+1. **Database:** any Postgres 16+ with the `vector` extension (Neon, Supabase, AWS RDS, Cloud SQL, or the
+   `pgvector/pgvector` image). The app creates the extension and tables on first use.
+2. **API:** run the `api` image with `DATABASE_URL`, `OPENAI_API_KEY` and `CORS_ORIGINS=<frontend URL>`.
+   It listens on `$PORT` (default 8000), has a `/health` check, and keeps the learner model in `/app/data`
+   (attach a persistent disk there). Load documents once with
+   `docker run --rm -e DATABASE_URL=... ghcr.io/msbhullar/rag-study-companion-api python ingest.py`.
+3. **Frontend:** the browser calls the API directly, and Next.js bakes `NEXT_PUBLIC_API_URL` in at build time.
+   Set the repository variable `PUBLIC_API_URL` (Settings > Secrets and variables > Actions > Variables)
+   to the API's public URL so CI builds the `web` image for it, or deploy `frontend/` to Vercel with that
+   environment variable.
+
+On a single VM, `docker compose up -d` with `PUBLIC_API_URL` and `CORS_ORIGINS` set in the shell is enough.
+Platforms such as Render, Railway, Fly.io or Google Cloud Run can run each image as its own service.
+Images pushed to GHCR start private; make them public in the package settings if your host pulls without credentials.
+
 ---
 
 ## Restarting the Project
@@ -426,7 +487,6 @@ cd frontend && npm run dev
 - Persist study sessions (chat transcript, open question) across API restarts (a SQLite or Postgres LangGraph checkpointer instead of the in-memory one); the learner's memory already persists
 - Log in students instead of trusting the learner name typed on the study page
 - Fit the BKT parameters to real student answers once there are enough of them
-- Deploy to AWS/GCP with persistent volumes
 
 ---
 

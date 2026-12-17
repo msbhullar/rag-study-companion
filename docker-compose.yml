@@ -1,0 +1,72 @@
+# Whole app in one command:
+#
+#   cp .env.example .env               # add OPENAI_API_KEY (DATABASE_URL is set below)
+#   docker compose up -d --build       # db + api + web
+#   docker compose run --rm ingest     # first run only: load the bundled PDFs
+#
+# Frontend: http://localhost:3000   API: http://localhost:8000/docs
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: studydb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d studydb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Not published to the host by default. Uncomment to use psql or a local script:
+    # ports:
+    #   - "5432:5432"
+
+  api:
+    build: .
+    image: rag-study-api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@db:5432/studydb
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    volumes:
+      - learner:/app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        # The URL the *browser* uses to reach the API (baked in at build time).
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    image: rag-study-web
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+  # One-off job: docker compose run --rm ingest [file.pdf ...]
+  ingest:
+    image: rag-study-api
+    profiles: ["tools"]
+    entrypoint: ["python", "ingest.py"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@db:5432/studydb
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  learner:
