@@ -1,0 +1,195 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      answers:
+        description: "Also run the answer metrics (needs the OPENAI_API_KEY secret; costs API credits)"
+        type: boolean
+        default: false
+      limit:
+        description: "Questions for the answer metrics (blank = all 135)"
+        type: string
+        default: "30"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.13"
+  # CPU-only PyTorch wheels: much smaller and faster to install than the CUDA build.
+  UV_TORCH_BACKEND: cpu
+  UV_SYSTEM_PYTHON: "1"
+  EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
+
+jobs:
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements.txt
+      - run: uv pip install -r requirements.txt
+      - name: pytest
+        run: pytest -q
+      - name: Check every test-set evidence quote against the PDFs
+        run: python -m eval.validate_testset
+
+  retrieval-eval:
+    name: Retrieval eval (pgvector)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: studydb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d studydb"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:password@localhost:5432/studydb
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Cache the embedding model
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ env.EMBEDDING_MODEL }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements.txt
+      - run: uv pip install -r requirements.txt
+      - name: Ingest the bundled PDFs into pgvector
+        run: python ingest.py
+      - name: Run the retrieval and corrective-RAG routing eval
+        # No API key: retrieval metrics plus CRAG routing with the heuristic grader (free, deterministic).
+        run: python -m eval.run_eval --store pg --skip-answers --grader heuristic --rewriter keyword --label ci --out-dir eval/results/ci
+      - name: Fail on a retrieval regression
+        run: python -m eval.check_regression eval/results/ci/ci.json
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f eval/results/ci/ci.md ]; then cat eval/results/ci/ci.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: retrieval-eval
+          path: eval/results/ci/
+          if-no-files-found: ignore
+
+  answer-eval:
+    name: Answer eval (manual, OpenAI)
+    if: github.event_name == 'workflow_dispatch' && inputs.answers
+    needs: retrieval-eval
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ env.EMBEDDING_MODEL }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements.txt
+      - run: uv pip install -r requirements.txt
+      - name: Answer metrics (in-memory index, web search off)
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then echo "::error::Add an OPENAI_API_KEY repository secret first"; exit 1; fi
+          [ -z "$OPENAI_MODEL" ] && unset OPENAI_MODEL
+          python -m eval.run_eval --web none --label answers --out-dir eval/results/answers ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}
+          cat eval/results/answers/answers.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: answer-eval
+          path: eval/results/answers/
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend lint + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    name: Docker images
+    needs: [tests, retrieval-eval, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: api
+            context: .
+          - image: web
+            context: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+      # Builds on every pull request (so a broken Dockerfile fails CI); pushes only from main.
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            ${{ matrix.image == 'web' && format('NEXT_PUBLIC_API_URL={0}', vars.PUBLIC_API_URL || 'http://localhost:8000') || '' }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}

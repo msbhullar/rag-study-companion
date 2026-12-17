@@ -8,3 +8,5 @@ __pycache__/
 .pytest_cache/
 eval/candidates.jsonl
 data/
+eval/results/ci/
+eval/results/answers/
