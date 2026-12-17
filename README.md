@@ -11,6 +11,7 @@ An AI-powered study assistant that lets you upload PDF study materials and ask n
 - **PDF ingestion** — Upload any PDF and have it chunked, embedded, and stored automatically
 - **Semantic search** — Questions are matched against your documents using vector similarity
 - **Advanced retrieval** — Sentence-window and auto-merging retrieval strategies with a query router that picks the right one per question
+- **Hybrid search + re-ranking** — BM25 keyword search and vector search fused with reciprocal rank fusion, then re-ranked by a cross-encoder before the sentence window is expanded
 - **Conversational memory** — The web app and CLI remember the last 3 exchanges; follow-up questions ("what are examples of it?") are rewritten into standalone questions before retrieval
 - **Citations** — Answers cite their sources as [1], [2] and the UI lists the file and page for each citation
 - **Corrective RAG** — A LangGraph graph grades every retrieved passage, drops weak ones, rewrites the query and retries when the notes don't cover the question, then falls back to web search or says it doesn't know instead of guessing
@@ -51,6 +52,7 @@ rag-study-companion/
 │   ├── chunking.py            # PDF loading and chunking with source/page/chunk_index metadata
 │   ├── store.py               # pgvector store + in-memory store (same interface)
 │   ├── retrieval.py           # Basic, sentence-window, auto-merging retrieval + query router
+│   ├── hybrid.py              # BM25 + vector hybrid search (RRF) and cross-encoder re-ranking
 │   ├── generation.py          # Question condensing, cited prompts, answer + streaming (baseline or crag)
 │   ├── crag.py                # Corrective RAG LangGraph graph + runner (stream, interrupt, resume)
 │   ├── study.py               # Study mode: supervisor graph routing to tutor / quiz / grader + runner
@@ -110,6 +112,12 @@ Retriever                     Retriever
 (hit chunks ± 1 neighbour)    (merge hits from the same page)
      │                             │
      └──────────┬──────────────────┘
+                ▼
+   Hybrid search: vector top 20 + BM25 top 20 ─► reciprocal rank fusion
+                │
+                ▼
+   Cross-encoder re-ranker ─► top k chunks (then windows / merges as above)
+                │
                 ▼
          pgvector DB (embeddings + source/page/chunk_index metadata)
                 │
@@ -282,6 +290,15 @@ Used for broad questions ("summarize", "list all", "overview", "what topics", "e
 ### Query Router
 A keyword router picks the strategy: summary keywords → auto-merging, everything else → sentence-window.
 
+### Hybrid search and re-ranking (`rag/hybrid.py`)
+Every strategy asks the store for its top chunks, and the store answers in three steps:
+
+1. **Vector search** (pgvector, cosine) and **BM25 keyword search** each return their top 20 chunks. BM25 catches exact terms the embedding blurs: acronyms, function names, numbers, module titles.
+2. **Reciprocal rank fusion** merges the two lists: `score = Σ 1 / (60 + rank)`. It uses only ranks, so the two very different score scales never have to be compared.
+3. A **cross-encoder** (`cross-encoder/ms-marco-MiniLM-L-6-v2`) reads the question and each fused candidate together and re-orders them; the top k go on to the sentence-window or auto-merging step.
+
+The BM25 index is built in memory from the collection and rebuilt when the collection changes. Each chunk keeps its cosine `score` (the corrective-RAG heuristic grader's thresholds are calibrated on it) and gains `vector_rank`, `bm25_rank`, `rrf_score` and `rerank_score`. Both parts can be switched off with `HYBRID_SEARCH=false` and `RERANKER=none`.
+
 ### De-duplication
 Search results are de-duplicated by chunk id and by normalised text before they reach the LLM.
 
@@ -293,6 +310,7 @@ Search results are de-duplicated by chunk id and by normalised text before they 
 python -m eval.run_eval                 # retrieval + answer metrics (answer metrics need OPENAI_API_KEY)
 python -m eval.run_eval --skip-answers  # retrieval metrics only: no API calls, no database
 python -m eval.run_eval --store pg      # evaluate against the live pgvector database
+python -m eval.run_eval --hybrid off --reranker none   # plain vector search, for before/after comparisons
 ```
 
 The test set (`eval/testset.jsonl`) has 135 questions written from the two bundled PDFs: 125 answerable questions, each labelled with exact evidence quotes, the file and the pages, plus 10 questions the documents cannot answer. A retrieved passage counts as relevant when it contains an evidence quote, so the labels stay valid when chunking changes. See [eval/README.md](eval/README.md) for the metrics and how to add questions.
@@ -333,6 +351,28 @@ Grading drops off-topic passages, so precision rises 15% with 6% less text sent 
 | abstained when unanswerable | 1.000 | 1.000 |
 
 With the LLM grader, corrective RAG keeps the same hit rate (0.944) while precision rises from 0.441 to 0.696 with 28% less context, it never sends an answerable question to the fallback (0 / 125), and it flags all 10 unanswerable questions as weak (8 / 10 abstain before generation). Three CRAG answers (q114, q116, q117) failed with a transient connection error and are left out of its averages. The newer model already abstains on all unanswerable questions in the baseline too, so the abstention gain from Phase 2 shows up in routing (no wasted generation, web fallback when enabled) rather than in the final answers. Web metrics need `TAVILY_API_KEY`.
+
+**Hybrid search + re-ranking** (`eval/results/before-hybrid.md` vs `eval/results/after-hybrid-rerank.md`, all 135 questions, `gpt-5.6-terra` answering and judging, LLM grader and rewriter, no web search):
+
+| retrieval (125 answerable, router `auto`) | vector only | + BM25 hybrid (RRF) | + cross-encoder re-rank only | hybrid + re-rank |
+|---|---|---|---|---|
+| hit rate | 0.944 | 0.984 | 0.992 | **0.992** |
+| MRR | 0.860 | 0.914 | 0.945 | **0.937** |
+| precision | 0.439 | 0.459 | 0.477 | **0.473** |
+| hit@1 (plain top-k) | 0.560 | 0.632 | 0.792 | **0.776** |
+| hit@10 (plain top-k) | 0.960 | 0.992 | 0.968 | **0.976** |
+
+| answers | before (vector) | after (hybrid + re-rank) |
+|---|---|---|
+| baseline correctness | 0.970 | **0.990** |
+| baseline faithfulness | 0.988 | **1.000** |
+| baseline false refusals | 0.016 | **0.008** |
+| corrective RAG correctness | 0.978 | **0.984** |
+| corrective RAG hit rate (passages kept after grading) | 0.968 | **0.984** |
+| corrective RAG precision | 0.712 | 0.675 |
+| abstained when unanswerable | 1.000 | 1.000 |
+
+Hybrid + re-rank finds the evidence for 6 of the 7 questions plain vector search missed (only q084 is still missed; BM25 matches exact terms such as module names and acronyms), and the re-ranker moves the right chunk to rank 1 far more often (hit@1 0.560 → 0.776). The re-ranker does most of the work: on this test set re-ranking alone ties hybrid + re-rank on hit rate and is slightly ahead on MRR (one or two questions), while BM25 adds recall deeper in the list (hit@10 0.968 → 0.976). Corrective RAG now keeps slightly more passages per question (1.70 → 1.81), so its precision drops a little while its hit rate rises; one answerable question is now sent to the fallback (was 0). Answer metrics come from one run each, so differences of about 0.01 are within judge noise. Retrieval takes about 135 ms per question with re-ranking vs 14 ms without (20 candidates, laptop CPU).
 
 **Study agents** (`python -m eval.run_study_eval`, see the header of `eval/run_study_eval.py` for how each metric is built):
 
@@ -483,7 +523,6 @@ cd frontend && npm run dev
 
 - Add user authentication
 - Support multiple document collections per user
-- Hybrid retrieval (BM25 + vectors) and re-ranking with a cross-encoder model
 - Persist study sessions (chat transcript, open question) across API restarts (a SQLite or Postgres LangGraph checkpointer instead of the in-memory one); the learner's memory already persists
 - Log in students instead of trusting the learner name typed on the study page
 - Fit the BKT parameters to real student answers once there are enough of them

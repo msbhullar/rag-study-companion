@@ -5,6 +5,7 @@
 #   python -m eval.run_eval --skip-answers  # retrieval metrics only, no API calls, no cost
 #   python -m eval.run_eval --store pg      # evaluate against the live pgvector database
 #   python -m eval.run_eval --grader llm    # corrective-RAG grader to use (auto | llm | heuristic)
+#   python -m eval.run_eval --hybrid off --reranker none   # plain vector search (the pre-hybrid baseline)
 #
 # Corrective RAG (rag/crag.py) is compared with the Phase 1 baseline on the same questions:
 #   * retrieval metrics on the context each pipeline would send to the LLM
@@ -40,15 +41,24 @@ from rag.retrieval import STRATEGIES, basic_retrieve, retrieve
 K_VALUES = (1, 3, 5, 10)
 
 
-def build_store(kind: str, pdfs: list[str]):
+def build_store(kind: str, pdfs: list[str], hybrid: bool | None = None, reranker: str | None = None):
+    """Chunk store wrapped with hybrid search / re-ranking (None = use the .env settings)."""
+    from rag.hybrid import wrap_store
+
     if kind == "pg":
         from rag.store import PgChunkStore
 
-        return PgChunkStore()
-    from rag.store import MemoryChunkStore
+        base = PgChunkStore()
+    else:
+        from rag.store import MemoryChunkStore
 
-    chunks = [c for pdf in pdfs for c in chunk_pdf(pdf)]
-    return MemoryChunkStore(chunks)
+        chunks = [c for pdf in pdfs for c in chunk_pdf(pdf)]
+        base = MemoryChunkStore(chunks)
+    return wrap_store(base, hybrid=hybrid, reranker=reranker)
+
+
+def retrieval_mode(store) -> str:
+    return getattr(store, "mode", "vector")
 
 
 def table(headers: list[str], rows: list[list]) -> str:
@@ -249,6 +259,10 @@ def main(argv=None):
     ap.add_argument("--web", choices=["none", "default"], default="default",
                     help="web search for CRAG answers (default: WEB_SEARCH_PROVIDER if its key is set). "
                          "The routing evaluation never calls the web.")
+    ap.add_argument("--hybrid", choices=["env", "on", "off"], default="env",
+                    help="BM25 + vector hybrid search (default: HYBRID_SEARCH from .env)")
+    ap.add_argument("--reranker", default=None,
+                    help="re-ranker: cross-encoder | none (default: RERANKER from .env)")
     ap.add_argument("--skip-crag", action="store_true")
     ap.add_argument("--skip-answers", action="store_true")
     ap.add_argument("--limit", type=int, default=None, help="only use the first N questions (quick runs)")
@@ -262,14 +276,17 @@ def main(argv=None):
     started = time.time()
     print(f"Test set: {len(questions)} questions ({len(answerable)} answerable, "
           f"{len(questions) - len(answerable)} unanswerable)")
-    print(f"Embedding model: {EMBEDDING_MODEL} | store: {args.store}")
-    store = build_store(args.store, args.pdfs)
+    hybrid = {"env": None, "on": True, "off": False}[args.hybrid]
+    store = build_store(args.store, args.pdfs, hybrid=hybrid, reranker=args.reranker)
+    mode = retrieval_mode(store)
+    print(f"Embedding model: {EMBEDDING_MODEL} | store: {args.store} | retrieval: {mode}")
 
     out = {"config": {"testset": args.testset, "n_questions": len(questions), "store": args.store,
-                      "embedding_model": EMBEDDING_MODEL, "llm": LLM_MODEL, "judge": JUDGE_MODEL,
+                      "embedding_model": EMBEDDING_MODEL, "retrieval": mode, "llm": LLM_MODEL, "judge": JUDGE_MODEL,
                       "date": dt.datetime.now().isoformat(timespec="seconds")}}
     md = [f"# Evaluation results ({out['config']['date']})", "",
-          f"{len(questions)} questions ({len(answerable)} answerable). Embeddings: `{EMBEDDING_MODEL}`. Store: `{args.store}`.", ""]
+          f"{len(questions)} questions ({len(answerable)} answerable). Embeddings: `{EMBEDDING_MODEL}`. "
+          f"Store: `{args.store}`. Retrieval: `{mode}`.", ""]
 
     strategies = [s.strip() for s in args.strategies.split(",") if s.strip()]
     headers, rows, details = eval_retrieval(store, answerable, strategies)
