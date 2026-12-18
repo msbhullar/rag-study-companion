@@ -4,7 +4,7 @@
 
 An AI study assistant for your own course notes. Upload PDFs, ask questions and get answers that cite the page they came from, or switch to **study mode**, where a team of LangGraph agents tutors you Socratically, quizzes you, grades your answers, and plans what to study next with spaced repetition.
 
-It is built like a production RAG system: hybrid search with a cross-encoder re-ranker, corrective RAG that refuses to guess, human-in-the-loop checkpoints, a 135-question labelled eval set, and a CI pipeline that fails a pull request when retrieval quality regresses.
+It is built like a production RAG system: hybrid search with a cross-encoder re-ranker, corrective RAG that refuses to guess, human-in-the-loop checkpoints, a 135-question labelled eval set, and a CI pipeline that fails a pull request when retrieval quality regresses. It connects to the tools a student already uses (Google Drive, Canvas, Notion, Google Calendar and web search) through the **Model Context Protocol (MCP)**.
 
 ---
 
@@ -65,7 +65,7 @@ flowchart TB
         Cond --> Ret["Hybrid retrieval<br/>vector + BM25 → RRF<br/>→ cross-encoder re-rank<br/>→ sentence window / auto-merge"]
         Ret --> Grade{Grade passages}
         Grade -- weak --> Rew[Rewrite query] --> Ret
-        Grade -- still weak --> Web["Web search (optional)<br/>+ human approval"]
+        Grade -- still weak --> Web["Web search (optional, Tavily over MCP)<br/>+ human approval"]
         Grade -- relevant --> Gen[Answer with citations]
         Web --> Gen
         Grade -- nothing usable --> Abstain["I don't know"]
@@ -88,7 +88,44 @@ flowchart TB
     Gen & Abstain & Tutor --> API[FastAPI, NDJSON streaming] --> UI[Next.js chat + study UI]
 ```
 
-Each graph and agent is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Each graph and agent is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The outside services the agents reach over MCP are shown in the next diagram.
+
+---
+
+## MCP integrations
+
+The app is an **MCP client**: it reaches every outside service through the [Model Context Protocol](https://modelcontextprotocol.io) instead of hard-coding each service's API. One hub (`rag/mcp_hub.py`, built on the official `mcp` Python SDK) reads [`mcp_servers.json`](mcp_servers.json), keeps one open session per server, and gives the sync LangGraph nodes and FastAPI routes plain blocking calls. Adding or swapping a service is a config change, not an agent change.
+
+| Server | MCP server used | What the app does with it | Settings |
+|---|---|---|---|
+| Web search | Tavily MCP (`npx tavily-mcp`, stdio) | Corrective RAG's web fallback when the notes don't cover a question | `TAVILY_API_KEY`, `WEB_SEARCH_PROVIDER=mcp` |
+| Google Drive | Google's remote Drive MCP server (streamable HTTP + OAuth) | Find and import lecture slides and notes | Google OAuth client + refresh token |
+| Canvas LMS | `canvas-mcp-server` (community, stdio) | List courses, import course files (PDF, PPTX), read assignments | `CANVAS_DOMAIN`, `CANVAS_API_TOKEN` |
+| Notion | `@notionhq/notion-mcp-server` (stdio) | Import study-notes pages | `NOTION_TOKEN` |
+| Google Calendar | Google's remote Calendar MCP server (streamable HTTP + OAuth) | Save study-plan sessions; read past and upcoming ones | Google OAuth client + refresh token |
+
+```mermaid
+flowchart LR
+    subgraph App["Study companion (MCP client)"]
+        CRAG[Corrective RAG] -->|web search| HUB
+        IMP["Course import<br/>/sources"] -->|search + read files| HUB
+        PLAN["Study planner<br/>→ calendar"] -->|list_events| HUB
+        PLAN -->|preview| S(("Student<br/>approves")) -->|create_event| HUB
+        AST["Course assistant<br/>/assistant"] -->|read-only tools| HUB
+        HUB["MCP hub<br/>rag/mcp_hub.py<br/>allow list per server"]
+    end
+    HUB -- stdio --> T[Tavily] & C[Canvas] & N[Notion]
+    HUB -- "streamable HTTP + OAuth" --> D[Google Drive] & G[Google Calendar]
+    IMP --> PG[(pgvector)]
+```
+
+- **Course material import.** Slides and notes from Drive, Canvas and Notion are chunked, embedded and stored like an uploaded PDF. Slides keep their slide numbers, and every citation links back to the original deck, file or page.
+- **Study plans on Google Calendar.** The planner's tasks become sessions in free calendar slots. Nothing is written until the student approves the preview; past sessions come back marked **done** or **missed** from the learner model.
+- **Course assistant** (`POST /assistant`). A tool-calling agent that only gets the read-only tools of each connected server, so it can answer "what's due in Canvas this week, and when am I studying for it?" without being able to change anything. Tool results are treated as data, not instructions.
+- **Safety by design.** Each server has an allow list of the only tools the app may call (Canvas' server can also grade submissions; the app can't reach that tool). Reads happen freely; the two kinds of write (imports and calendar events) need the student's choice first.
+- **Optional and tested.** Each server switches on when its settings are in `.env`, and the app works without any of them (`GET /mcp/status` shows what's ready). 24 tests run the whole path over the real protocol against a fake MCP server, so CI needs no accounts.
+
+Endpoints, setup steps for each service and the command-line importer are in [docs/MCP.md](docs/MCP.md).
 
 ---
 
@@ -109,12 +146,8 @@ Each graph and agent is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md
 - **Learner model**: Bayesian Knowledge Tracing for mastery per topic, SM-2 spaced repetition for review dates, stored in SQLite
 - **Study planner**: builds "what to study today" from due reviews, missing prerequisites in a topic map, weak topics and new topics
 
-**MCP integrations** ([docs/MCP.md](docs/MCP.md))
-- **Every outside service goes through the Model Context Protocol**: one MCP client (`rag/mcp_hub.py`, official Python SDK) keeps a session per server; swapping a provider is a config change in `mcp_servers.json`
-- **Course material import**: pull lecture slides and notes from **Google Drive**, **Canvas LMS** and **Notion** into the knowledge base, with citations that link back to the original
-- **Study plans on Google Calendar**: the planner's sessions go into free slots around classes (after the student approves them), and old sessions come back marked done or missed from the learner model
-- **Web search over MCP**: corrective RAG can call Tavily's MCP server instead of its SDK
-- **Course assistant**: a tool-calling agent over the read-only tools of every connected server ("what's due in Canvas this week, and when am I studying for it?"); write tools stay behind approval steps
+**MCP integrations** (details in [MCP integrations](#mcp-integrations) below)
+- Import course material from **Google Drive**, **Canvas LMS** and **Notion**; save study plans to **Google Calendar**; web search over **Tavily's MCP server**; a read-only **course assistant** agent over all of them
 
 **Engineering**
 - **Evaluation harness**: 135 labelled questions with evidence quotes; retrieval metrics (hit rate, recall@k, MRR, precision) and LLM-as-judge answer metrics in one command
@@ -134,7 +167,8 @@ Each graph and agent is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md
 | Agents | LangGraph (corrective RAG, supervisor + agents, checkpointing, `interrupt()`) |
 | Backend / frontend | FastAPI + Uvicorn; Next.js 16, React 19, Tailwind CSS 4 |
 | Orchestration | Dagster |
-| Web search (optional) | Tavily, behind a provider interface |
+| Tool integrations (MCP) | Official `mcp` Python SDK as the client; Tavily, Google Drive, Google Calendar, Canvas and Notion MCP servers |
+| Web search (optional) | Tavily, over MCP or its SDK, behind a provider interface |
 | Ops | Docker Compose, GitHub Actions, GHCR, pytest |
 
 ---
@@ -155,7 +189,7 @@ docker compose run --rm ingest     # first run only: load the bundled PDFs (or p
 - Study mode: http://localhost:3000/study
 - API docs: http://localhost:8000/docs
 
-Optional settings (web search with `TAVILY_API_KEY`, approval modes, reviewer model, planner thresholds) are listed in `.env.example`. To deploy the images to a cloud host, see [docs/DEPLOY.md](docs/DEPLOY.md).
+Optional settings (web search with `TAVILY_API_KEY`, approval modes, reviewer model, planner thresholds, and the MCP servers for Drive, Calendar, Canvas and Notion) are listed in `.env.example`; setting up each MCP service is covered in [docs/MCP.md](docs/MCP.md). To deploy the images to a cloud host, see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### Run without Docker
 
@@ -194,7 +228,7 @@ mcp_servers.json  the MCP servers the app uses (Tavily, Google Drive + Calendar,
 frontend/     Next.js chat and study UI
 eval/         labelled test set, metrics, LLM judge, saved results, CI regression gate
 tests/        pytest unit tests
-docs/         architecture, evaluation, deploy, demo script, resume notes
+docs/         architecture, MCP integrations, evaluation, deploy, demo script, interview guide
 ```
 
 The full file map is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#project-structure).
