@@ -15,3 +15,4 @@ eval/results/
 eval/candidates.jsonl
 *.png
 .DS_Store
+docs/*.pdf
