@@ -56,6 +56,8 @@ def _passage(chunks: list[Document], strategy: str, score: float | None) -> Docu
             "chunk_ids": [c.metadata["chunk_id"] for c in chunks],
             "strategy": strategy,
             "score": score,
+            # imported course material (rag/course_sources.py) links back to Drive / Canvas / Notion
+            **{k: chunks[0].metadata[k] for k in ("url", "origin") if chunks[0].metadata.get(k)},
         },
     )
 

@@ -24,8 +24,11 @@ Bullets in the XYZ format ("Accomplished X, as measured by Y, by doing Z"). Ever
 5. **Personalised learning.** Improved simulated 30-day retention from 59% to 90% (+30.6 ± 2.8 points across 200 simulated students) by building a study planner on a Bayesian Knowledge Tracing learner model, SM-2 spaced repetition and a prerequisite topic map.
    *Source: [planner-sim.md](../eval/results/planner-sim.md). Simulation with assumed parameters, not real students; say so if asked.*
 
-6. **MLOps (alternative to 5).** Shipped the app as three Docker services with a GitHub Actions pipeline that runs 123 unit tests, ingests the corpus into a pgvector service and blocks merges when retrieval metrics fall below set floors, then publishes images to GHCR.
+6. **MLOps (alternative to 5).** Shipped the app as three Docker services with a GitHub Actions pipeline that runs 147 unit tests, ingests the corpus into a pgvector service and blocks merges when retrieval metrics fall below set floors, then publishes images to GHCR.
    *Source: [.github/workflows/ci.yml](../.github/workflows/ci.yml), [eval/thresholds.json](../eval/thresholds.json).*
+
+7. **Agent tool integration (MCP).** Connected the agents to Google Drive, Google Calendar, Canvas LMS, Notion and web search through 5 Model Context Protocol servers behind one client, so students import lecture slides with linked citations and get study sessions scheduled around their classes; covered by 24 end-to-end protocol tests against a fake MCP server.
+   *Source: [docs/MCP.md](MCP.md), [tests/test_mcp.py](../tests/test_mcp.py). No usage metric yet: don't quote one. Talking point: why MCP over direct APIs (swap a provider in config; per-tool allow lists; writes gated by human approval).*
 
 ## Shorter versions (one line each)
 

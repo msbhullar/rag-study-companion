@@ -235,8 +235,10 @@ export default function Home() {
                     .map((s) => (
                       <div key={s.n} title={s.snippet}>
                         [{s.n}]{" "}
-                        {s.kind === "web" && s.url ? (
-                          <a href={s.url} target="_blank" rel="noreferrer" className="text-amber-300 underline">
+                        {s.url ? (
+                          // web results, and notes imported from Drive / Canvas / Notion, link to the original
+                          <a href={s.url} target="_blank" rel="noreferrer"
+                             className={s.kind === "web" ? "text-amber-300 underline" : "text-blue-300 underline"}>
                             {s.label}
                           </a>
                         ) : (

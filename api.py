@@ -32,6 +32,17 @@
 #   GET  /review/flags?status=open|resolved   tutor replies the reviewer agent could not verify
 #   POST /review/flags/{id}/resolve
 #   POST /upload    ingests a PDF
+#
+# MCP integrations (rag/mcp_hub.py, docs/MCP.md): every external service is reached through an MCP server.
+#   GET  /mcp/status                         configured MCP servers, which are ready, and their tools
+#   GET  /sources/{drive|canvas|notion}/search?q=&course_id=   what could be imported (nothing stored yet)
+#   POST /sources/{provider}/import          {"items": [id or {"id", "title"}]}: fetch, chunk, embed, store
+#   POST /plan/{learner_id}/calendar/preview {"days", "at", "minutes", "per_day", "start"?}: study sessions
+#                                            placed in free calendar slots; nothing is written yet
+#   POST /plan/{learner_id}/calendar/save    {"sessions": [...]}: the sessions the student approved -> events
+#   GET  /plan/{learner_id}/calendar?days_back=30&days_ahead=14   saved sessions, old (done/missed) and upcoming
+#   POST /assistant                          {"message", "history"}: the course assistant, a tool-calling agent
+#                                            over the read-only tools of every connected MCP server
 #   GET  /health
 #
 # The API is stateless: the frontend sends the recent conversation in `history`.
@@ -109,6 +120,30 @@ class ProposeRequest(BaseModel):
 
 class TopicDecision(BaseModel):
     decision: bool | list[str | dict] = True
+
+
+class ImportRequest(BaseModel):
+    items: list[str | dict] = Field(min_length=1, max_length=50)
+
+
+class CalendarPreviewRequest(BaseModel):
+    days: int = Field(7, ge=1, le=28)
+    at: str = Field("18:00", pattern=r"^([01]?\d|2[0-3]):[0-5]\d$")
+    minutes: int = Field(30, ge=10, le=180)
+    per_day: int = Field(2, ge=1, le=8)
+    start: str | None = None   # YYYY-MM-DD, default today
+    limit: int = Field(5, ge=1, le=20)
+    time_zone: str | None = None
+
+
+class CalendarSaveRequest(BaseModel):
+    sessions: list[dict] = Field(min_length=1, max_length=40)
+    calendar_id: str = "primary"
+
+
+class AssistantRequest(BaseModel):
+    message: str
+    history: list[ChatMessage] = Field(default_factory=list)
 
 
 class ResumeRequest(BaseModel):
@@ -264,3 +299,109 @@ def upload(file: UploadFile = File(...)):
     finally:
         os.remove(tmp_path)
     return {"message": f"{name} ingested successfully ({n} chunks)"}
+
+
+# ---------------------------------------------------------------- MCP integrations
+
+
+def _hub(server: str | None = None):
+    from rag.mcp_hub import get_hub
+
+    hub = get_hub()
+    if server is not None and not hub.available(server):
+        cfg = hub.servers.get(server)
+        need = ", ".join(cfg.missing()) if cfg else f"an entry in {os.getenv('MCP_CONFIG', 'mcp_servers.json')}"
+        raise HTTPException(status_code=503, detail=f"{server} is not connected: set {need} (see docs/MCP.md)")
+    return hub
+
+
+def _mcp_call(fn):
+    from rag.mcp_hub import MCPError
+
+    try:
+        return fn()
+    except (MCPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/mcp/status")
+def mcp_status():
+    return {"servers": _hub().status()}
+
+
+@app.get("/sources/{provider}/search")
+def sources_search(provider: str, q: str = "", course_id: str | None = None, limit: int = 30):
+    from rag.course_sources import SOURCES, get_source
+
+    if provider not in SOURCES:
+        raise HTTPException(status_code=404, detail=f"Unknown source {provider}; use one of {sorted(SOURCES)}")
+    source = get_source(provider, _hub(SOURCES[provider].server))
+    items = _mcp_call(lambda: source.search(q, limit=max(1, min(limit, 100)), course_id=course_id))
+    return {"items": [i.to_dict() for i in items]}
+
+
+@app.post("/sources/{provider}/import")
+def sources_import(provider: str, request: ImportRequest):
+    from rag.course_sources import SOURCES, import_items
+
+    if provider not in SOURCES:
+        raise HTTPException(status_code=404, detail=f"Unknown source {provider}; use one of {sorted(SOURCES)}")
+    hub = _hub(SOURCES[provider].server)
+    from rag.store import get_store
+
+    report = import_items(provider, request.items, store=get_store(), hub=hub)
+    return {"imported": report}
+
+
+def _calendar_tz(tz: str | None):
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    if tz:
+        try:
+            ZoneInfo(tz)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(status_code=400, detail=f"Unknown time zone {tz!r}")
+    return tz
+
+
+@app.post("/plan/{learner_id}/calendar/preview")
+def calendar_preview(learner_id: str, request: CalendarPreviewRequest):
+    import datetime as dt
+
+    from rag.calendar_plans import SERVER, propose
+
+    hub = _hub(SERVER)
+    start = dt.date.fromisoformat(request.start) if request.start else None
+    plan = get_study().planner.plan(learner_id, limit=request.limit)
+    return _mcp_call(lambda: propose(plan, hub, start=start, days=request.days, at=request.at, minutes=request.minutes,
+                                     per_day=request.per_day, tz=_calendar_tz(request.time_zone)))
+
+
+@app.post("/plan/{learner_id}/calendar/save")
+def calendar_save(learner_id: str, request: CalendarSaveRequest):
+    from rag.calendar_plans import SERVER, save
+
+    required = {"concept", "kind", "summary", "start", "end"}
+    for s in request.sessions:
+        if not required <= set(s):
+            raise HTTPException(status_code=400, detail=f"Each session needs {sorted(required)}")
+    return {"saved": save(_hub(SERVER), learner_id, request.sessions, calendar_id=request.calendar_id)}
+
+
+@app.get("/plan/{learner_id}/calendar")
+def calendar_history(learner_id: str, days_back: int = 30, days_ahead: int = 14, time_zone: str | None = None):
+    from rag.calendar_plans import SERVER, history
+
+    hub = _hub(SERVER)
+    return _mcp_call(lambda: history(hub, learner_id, get_study().learner, days_back=max(0, min(days_back, 365)),
+                                     days_ahead=max(0, min(days_ahead, 90)), tz=_calendar_tz(time_zone)))
+
+
+@app.post("/assistant")
+def assistant(request: AssistantRequest):
+    from rag.config import get_llm, has_openai_key
+    from rag.mcp_agent import run_assistant
+
+    if not has_openai_key():
+        raise HTTPException(status_code=503, detail="The assistant needs OPENAI_API_KEY")
+    return run_assistant(request.message, _hub(), get_llm(), history=[m.model_dump() for m in request.history])

@@ -84,7 +84,7 @@ def numbered_sources(notes: list[Document], web: list[Document]) -> list[dict]:
         m = d.metadata
         out.append({"n": i, "kind": "notes", "source": m.get("source"), "pages": m.get("pages", []),
                     "label": f"{m.get('source')}, {format_page_range(m.get('pages', []))}",
-                    "snippet": d.page_content[:240]})
+                    "snippet": d.page_content[:240], **({"url": m["url"]} if m.get("url") else {})})
     for i, d in enumerate(web, 1):
         m = d.metadata
         out.append({"n": f"W{i}", "kind": "web", "source": m.get("title"), "url": m.get("url"),

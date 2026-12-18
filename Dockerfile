@@ -20,6 +20,13 @@ RUN pip install "uv>=0.11,<0.12"
 # embedding model runs fine on CPU. Build with --build-arg TORCH_BACKEND= for PyPI's default wheels.
 ARG TORCH_BACKEND=cpu
 
+# Node.js runs the local (stdio) MCP servers in mcp_servers.json through npx: Tavily, Canvas, Notion.
+# Google's Drive and Calendar MCP servers are remote and need nothing here. --build-arg WITH_NODE=0 skips it.
+ARG WITH_NODE=1
+RUN if [ "$WITH_NODE" = "1" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends nodejs npm && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 WORKDIR /app
 
 COPY requirements.txt .

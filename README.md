@@ -109,9 +109,16 @@ Each graph and agent is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md
 - **Learner model**: Bayesian Knowledge Tracing for mastery per topic, SM-2 spaced repetition for review dates, stored in SQLite
 - **Study planner**: builds "what to study today" from due reviews, missing prerequisites in a topic map, weak topics and new topics
 
+**MCP integrations** ([docs/MCP.md](docs/MCP.md))
+- **Every outside service goes through the Model Context Protocol**: one MCP client (`rag/mcp_hub.py`, official Python SDK) keeps a session per server; swapping a provider is a config change in `mcp_servers.json`
+- **Course material import**: pull lecture slides and notes from **Google Drive**, **Canvas LMS** and **Notion** into the knowledge base, with citations that link back to the original
+- **Study plans on Google Calendar**: the planner's sessions go into free slots around classes (after the student approves them), and old sessions come back marked done or missed from the learner model
+- **Web search over MCP**: corrective RAG can call Tavily's MCP server instead of its SDK
+- **Course assistant**: a tool-calling agent over the read-only tools of every connected server ("what's due in Canvas this week, and when am I studying for it?"); write tools stay behind approval steps
+
 **Engineering**
 - **Evaluation harness**: 135 labelled questions with evidence quotes; retrieval metrics (hit rate, recall@k, MRR, precision) and LLM-as-judge answer metrics in one command
-- **CI quality gate**: GitHub Actions runs 123 unit tests, ingests the PDFs into a pgvector service and fails the build if retrieval drops below `eval/thresholds.json`
+- **CI quality gate**: GitHub Actions runs 147 unit tests, ingests the PDFs into a pgvector service and fails the build if retrieval drops below `eval/thresholds.json`
 - **Containers**: Docker Compose for the whole stack; CI publishes API and web images to GHCR
 - **Pipeline orchestration**: Dagster ingestion pipeline with a run history UI
 
@@ -173,7 +180,7 @@ python -m eval.run_eval --skip-answers   # retrieval metrics: no API key, no dat
 python -m eval.run_eval                  # + LLM-judged answer metrics (needs OPENAI_API_KEY)
 python -m eval.run_study_eval            # tutor, quiz, grader, reviewer, learner model
 python -m eval.simulate_planner          # study planner on simulated students (no API calls)
-pytest -q                                # 123 unit tests, no database or key needed
+pytest -q                                # 147 unit tests, no database or key needed
 ```
 
 ---
@@ -182,7 +189,8 @@ pytest -q                                # 123 unit tests, no database or key ne
 
 ```
 rag/          core library: retrieval, hybrid search, corrective RAG graph, study agents, learner model, planner
-api.py        FastAPI backend (streaming /ask, /study, /plan, /upload, ...)
+api.py        FastAPI backend (streaming /ask, /study, /plan, /upload, /sources, /assistant, ...)
+mcp_servers.json  the MCP servers the app uses (Tavily, Google Drive + Calendar, Canvas, Notion)
 frontend/     Next.js chat and study UI
 eval/         labelled test set, metrics, LLM judge, saved results, CI regression gate
 tests/        pytest unit tests

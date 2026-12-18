@@ -20,6 +20,10 @@ python-dotenv==1.2.4
 langgraph==1.3.3
 tavily-python==0.8.5              # optional web search; only used when TAVILY_API_KEY is set
 
+# MCP integrations (rag/mcp_hub.py): web search, Google Drive + Calendar, Canvas, Notion through MCP servers
+mcp==1.30.0                       # official Model Context Protocol Python SDK (client side; tests also run a server)
+python-pptx==1.0.2                # text of imported .pptx slide decks
+
 # API
 fastapi==0.168.0
 uvicorn==0.56.0
