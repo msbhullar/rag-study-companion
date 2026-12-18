@@ -5,12 +5,14 @@
 #   provider.name                    short label shown with the sources ("tavily", ...)
 #   provider.search(query, k)     -> list[WebResult], best first
 #
-# Choose a provider with WEB_SEARCH_PROVIDER in .env (default "tavily"). The app works
+# Choose a provider with WEB_SEARCH_PROVIDER in .env (default "tavily"; "mcp" calls a search tool on an
+# MCP server instead, see rag/mcp_hub.py). The app works
 # without any search key: get_web_search() returns None and corrective RAG abstains
 # instead of searching. To add another provider, write a class with the same two
 # members and register it in PROVIDERS.
 
 import os
+import re
 from dataclasses import asdict, dataclass
 
 from langchain_core.documents import Document
@@ -73,7 +75,81 @@ class StaticWebSearch:
         return self.results[:k]
 
 
-PROVIDERS = {"tavily": TavilySearch}
+class MCPWebSearch:
+    """Web search through a tool on an MCP server (default: Tavily's tavily_search on the "web_search" server
+    in mcp_servers.json). Any search server works if its results parse: JSON with a results/web list, or
+    Title:/URL:/Content: text blocks (Tavily's format). Change MCP_WEB_SEARCH_TOOL for another server."""
+
+    name = "mcp"
+
+    def __init__(self, hub=None, server: str | None = None, tool: str | None = None):
+        from rag.mcp_hub import get_hub
+
+        self.hub = hub or get_hub()
+        self.server = server or os.getenv("MCP_WEB_SEARCH_SERVER", "web_search")
+        self.tool = tool or os.getenv("MCP_WEB_SEARCH_TOOL", "tavily_search")
+        self.name = f"mcp:{self.server}"
+
+    @staticmethod
+    def available(hub=None) -> bool:
+        from rag.mcp_hub import get_hub
+
+        return (hub or get_hub()).available(os.getenv("MCP_WEB_SEARCH_SERVER", "web_search"))
+
+    def search(self, query: str, k: int = 4) -> list[WebResult]:
+        raw = self.hub.call(self.server, self.tool, {"query": query, "max_results": k})
+        return parse_search_results(raw)[:k]
+
+
+_FIELD = re.compile(r"^(Title|URL|Content|Score):\s?(.*)$")
+
+
+def parse_search_results(raw) -> list[WebResult]:
+    """Search results from an MCP tool, in whichever of the common shapes they come."""
+    if isinstance(raw, dict):
+        for key in ("results", "web", "items", "organic"):
+            if key in raw:
+                inner = raw[key]
+                return parse_search_results(inner.get("results", inner) if isinstance(inner, dict) else inner)
+        return []
+    if isinstance(raw, list):
+        out = []
+        for r in raw:
+            if not isinstance(r, dict):
+                continue
+            url = r.get("url") or r.get("link")
+            content = r.get("content") or r.get("snippet") or r.get("description") or r.get("text")
+            if url and content:
+                out.append(WebResult(title=r.get("title") or url, url=url, content=content, score=r.get("score")))
+        return out
+    out, cur, last = [], {}, None
+    for line in str(raw).splitlines():
+        m = _FIELD.match(line.strip())
+        if m:
+            key, value = m.group(1).lower(), m.group(2)
+            if key == "title" and cur:
+                out.append(cur)
+                cur = {}
+            cur[key], last = value, key
+        elif last == "content" and line.strip() and not line.startswith(("Images:", "Raw Content:", "Favicon:")):
+            cur["content"] += "\n" + line.strip()
+        else:
+            last = None
+    if cur:
+        out.append(cur)
+    results = []
+    for r in out:
+        if r.get("url") and r.get("content"):
+            try:
+                score = float(r["score"]) if r.get("score") else None
+            except ValueError:
+                score = None
+            results.append(WebResult(title=r.get("title") or r["url"], url=r["url"], content=r["content"].strip(),
+                                     score=score))
+    return results
+
+
+PROVIDERS = {"tavily": TavilySearch, "mcp": MCPWebSearch}
 
 
 def get_web_search(name: str | None = None):

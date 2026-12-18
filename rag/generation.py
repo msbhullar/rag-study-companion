@@ -91,6 +91,7 @@ def sources_from_docs(docs) -> list[dict]:
             "pages": d.metadata.get("pages", []),
             "label": f"{d.metadata.get('source')}, {format_page_range(d.metadata.get('pages', []))}",
             "snippet": d.page_content[:240],
+            **({"url": d.metadata["url"]} if d.metadata.get("url") else {}),
         }
         for i, d in enumerate(docs, 1)
     ]

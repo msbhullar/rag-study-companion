@@ -1,0 +1,48 @@
+{
+  "servers": {
+    "web_search": {
+      "description": "Tavily web search, used by corrective RAG when the notes do not cover a question",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "tavily-mcp@0.2.22"],
+      "env": {"TAVILY_API_KEY": "${TAVILY_API_KEY}"},
+      "requires": ["TAVILY_API_KEY"],
+      "allow": ["tavily_search", "tavily_extract"]
+    },
+    "google_drive": {
+      "description": "Google Drive: lecture slides and notes to import",
+      "transport": "streamable_http",
+      "url": "https://drivemcp.googleapis.com/mcp/v1",
+      "headers": {"Authorization": "Bearer ${google_access_token}"},
+      "requires": ["google_access_token"],
+      "allow": ["search_files", "read_file_content", "get_file_metadata", "list_recent_files"]
+    },
+    "google_calendar": {
+      "description": "Google Calendar: saves study-plan sessions and reads old and upcoming ones",
+      "transport": "streamable_http",
+      "url": "https://calendarmcp.googleapis.com/mcp/v1",
+      "headers": {"Authorization": "Bearer ${google_access_token}"},
+      "requires": ["google_access_token"],
+      "allow": ["list_events", "search_events", "get_event", "create_event", "list_calendars"]
+    },
+    "canvas": {
+      "description": "Canvas LMS: courses and their files (slides, handouts)",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "canvas-mcp-server@2.2.3"],
+      "env": {"CANVAS_API_TOKEN": "${CANVAS_API_TOKEN}", "CANVAS_DOMAIN": "${CANVAS_DOMAIN}"},
+      "requires": ["CANVAS_API_TOKEN", "CANVAS_DOMAIN"],
+      "allow": ["canvas_list_courses", "canvas_list_files", "canvas_get_file", "canvas_list_modules",
+                "canvas_list_module_items", "canvas_list_assignments"]
+    },
+    "notion": {
+      "description": "Notion: study notes pages",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@notionhq/notion-mcp-server@2.7.0"],
+      "env": {"NOTION_TOKEN": "${NOTION_TOKEN}"},
+      "requires": ["NOTION_TOKEN"],
+      "allow": ["API-post-search", "API-retrieve-page-markdown", "API-retrieve-a-page"]
+    }
+  }
+}

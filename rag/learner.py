@@ -158,6 +158,17 @@ class LearnerModel:
                  now.isoformat(timespec="seconds")))
         return s
 
+    def practised(self, learner: str, concept: str, start: dt.datetime, end: dt.datetime) -> int:
+        """How many answers the student gave on a concept between two times (did a planned session happen?)."""
+        rows = self.db.execute("SELECT ts FROM attempts WHERE learner=? AND concept=?",
+                               (learner, normalize_concept(concept))).fetchall()
+        n = 0
+        for r in rows:
+            ts = dt.datetime.fromisoformat(r["ts"])
+            ts = ts if ts.tzinfo else ts.replace(tzinfo=dt.timezone.utc)
+            n += start <= ts <= end
+        return n
+
     def concepts(self, learner: str) -> list[ConceptState]:
         rows = self.db.execute("SELECT concept FROM concepts WHERE learner=? ORDER BY mastery", (learner,)).fetchall()
         return [self.state(learner, r["concept"]) for r in rows]

@@ -88,6 +88,12 @@ Each session is a LangGraph thread with a checkpointer, so the open question, th
 
 ---
 
+## MCP integrations (`rag/mcp_hub.py`)
+
+Outside services (web search, Google Drive, Google Calendar, Canvas, Notion) are reached through MCP servers listed in `mcp_servers.json`, via one client that keeps a session per server. Corrective RAG calls the search tool, the importer calls Drive / Canvas / Notion tools, the planner writes approved sessions to the calendar and reads old ones back, and the course assistant is a tool-calling agent over every read-only tool. Details, endpoints and setup: [MCP.md](MCP.md).
+
+---
+
 
 ## Retrieval Strategies
 
@@ -134,14 +140,20 @@ rag-study-companion/
 │   ├── planner.py             # Study planner agent: what to study today (reviews, prerequisites, weak and new topics)
 │   ├── grader.py              # Retrieval grader: LLM or heuristic, correct / ambiguous / incorrect
 │   ├── rewrite.py             # Query rewriting for the retry and the web search
-│   └── web_search.py          # Optional web search providers (Tavily) behind one interface
+│   ├── web_search.py          # Optional web search providers (Tavily SDK, or any MCP search tool) behind one interface
+│   ├── mcp_hub.py             # MCP client: one session per server in mcp_servers.json, sync API, allow lists
+│   ├── course_sources.py      # Import slides and notes from Google Drive, Canvas and Notion over MCP
+│   ├── calendar_plans.py      # Study plan -> Google Calendar sessions (preview, save) and session history
+│   ├── mcp_agent.py           # Course assistant: tool-calling agent over the read-only MCP tools
+│   └── google_auth.py         # Google OAuth refresh-token flow for the Drive and Calendar MCP servers
 ├── ingest.py                  # Ingest PDFs into pgvector (re-ingesting a file replaces it)
 ├── retriever.py               # Basic retrieval demo
 ├── advanced_retriever.py      # Sentence-window / auto-merging demo
 ├── chain.py                   # Minimal LCEL chain (basic retrieval -> prompt -> LLM)
 ├── memory_chain.py            # CLI chat with memory and citations
 ├── main.py                    # CLI entry point (runs memory_chain)
-├── api.py                     # FastAPI backend: /ask, /ask/resume, /ask/sync, /study, /study/resume, /learner, /plan, /curriculum, /quiz/items, /upload
+├── api.py                     # FastAPI backend: /ask, /ask/resume, /ask/sync, /study, /study/resume, /learner, /plan, /curriculum, /quiz/items, /upload, /mcp/status, /sources, /plan/{id}/calendar, /assistant
+├── mcp_servers.json           # MCP servers the app uses and the tools it may call on each
 ├── pipeline.py                # Dagster pipeline with 3 assets
 ├── evaluate.py                # Shortcut for `python -m eval.run_eval`
 ├── eval/

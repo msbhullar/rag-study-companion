@@ -56,3 +56,40 @@ def split_pages(pages: list[Document], source: str) -> list[Document]:
 def chunk_pdf(pdf_path: str, source: str | None = None) -> list[Document]:
     source = source or os.path.basename(pdf_path)
     return split_pages(load_pages(pdf_path), source)
+
+
+def chunk_sections(sections: list[tuple[int, str]], source: str, extra: dict | None = None) -> list[Document]:
+    """Chunk text that is already split into numbered sections (slides, pages, or a whole note as section 1).
+    The section number is stored as `page`, so citations read "slide 4" style positions the same way."""
+    pages = [Document(page_content=text, metadata={"page": n - 1}) for n, text in sections if text and text.strip()]
+    chunks = split_pages(pages, source)
+    if extra:
+        for c in chunks:
+            c.metadata.update(extra)
+    return chunks
+
+
+def pptx_slides(data: bytes) -> list[tuple[int, str]]:
+    """(slide number, text) for each slide of a .pptx file, speaker notes included."""
+    import io
+
+    from pptx import Presentation
+
+    slides = []
+    for i, slide in enumerate(Presentation(io.BytesIO(data)).slides, start=1):
+        parts = [shape.text_frame.text for shape in slide.shapes if shape.has_text_frame and shape.text_frame.text]
+        for shape in slide.shapes:
+            if shape.has_table:
+                parts += [" | ".join(cell.text for cell in row.cells) for row in shape.table.rows]
+        if slide.has_notes_slide and slide.notes_slide.notes_text_frame.text:
+            parts.append("Notes: " + slide.notes_slide.notes_text_frame.text)
+        slides.append((i, "\n".join(parts)))
+    return slides
+
+
+def pdf_pages(data: bytes) -> list[tuple[int, str]]:
+    import io
+
+    from pypdf import PdfReader
+
+    return [(i, page.extract_text() or "") for i, page in enumerate(PdfReader(io.BytesIO(data)).pages, start=1)]
